@@ -194,19 +194,19 @@ void test_stage_hit_shows_through_a_disguise() {
     CHECK(alike(b.draw(c), want, 0, st.laneX, kShelf - 40));
 }
 
-// --- Gate: a seizure flares dark, white, green, for six beats, and never leaves the screen ---
-void test_stage_seizure_swells_and_settles() {
+// --- Gate: a new ransom flares dark, white, green, for six beats, and never leaves the screen ---
+void test_stage_worked_up_swells_and_settles() {
     for (const bool pet : {true, false}) {
         Bout b = pairOf("SPR_PET_GOLIAUTH", "SPR_PET_GOLIAUTH");
-        Combatant& seizer = pet ? b.player : b.enemy;
+        Combatant& holder = pet ? b.player : b.enemy;
         Combatant& victim = pet ? b.enemy : b.player;
-        seizer = mkCombatant(content(), "SEIZER", 400, 10, {"aes_lockbox"});
-        seizer.setLine(content(), "ransomware");
-        seizer.stage = Stage::Daemon;
+        holder = mkCombatant(content(), "HOLDER", 400, 10, {"aes_lockbox"});
+        holder.setLine(content(), "ransomware");
+        holder.stage = Stage::Daemon;
         victim = mkCombatant(content(), "VICTIM", 400, 13, {"packet_storm"});
         Combat c = b.fight();
-        for (int i = 0; i < 60 && !c.lastSeizure().happened; ++i) c.step();
-        CHECK(c.lastSeizure().happened && c.lastSeizure().onPlayer == pet);
+        for (int i = 0; i < 60 && !c.lastProvoked().happened; ++i) c.step();
+        CHECK(c.lastProvoked().happened && c.lastProvoked().onPlayer == pet);
         const Pal tones[] = {Pal::INK_DIM, Pal::DECRYPTION_WHITE, Pal::DECRYPTION_GREEN,
                              Pal::DECRYPTION_WHITE, Pal::DECRYPTION_GREEN,
                              Pal::DECRYPTION_WHITE};

@@ -29,6 +29,8 @@ struct MoveDef {
     int stackPowerCap = 0;        //   this hit, accumulating up to this total (0 = off)
     int hardenCap = 0;            // Cipher track: what is left of this brace at the caster's
                                   //   next turn becomes DEF, up to this total (0 = off)
+    int hardenOnHit = 0;          // or an attack: this much DEF on landing, scaled by Power, up to
+                                  //   the same total
     int armorPiercePct = 0;       // this hit ignores this % of the target's guard +
                                   //   DEF rating (MBR Wipe: the wall doesn't matter)
 
@@ -144,6 +146,11 @@ struct MoveDef {
         return *this;
     }
     constexpr MoveDef& hardensTo(int cap) { hardenCap = cap; return *this; }
+    constexpr MoveDef& hardensBy(int def, int cap) {
+        hardenOnHit = def;
+        hardenCap = cap;
+        return *this;
+    }
     constexpr MoveDef& refunds(int pct) { speedRefundPct = pct; return *this; }
     constexpr MoveDef& chainsTo(const char* stepId) { chainNextId = stepId; return *this; }
     constexpr MoveDef& mendsBubble(int mendPct, int thickerPct) {

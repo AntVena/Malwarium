@@ -146,14 +146,6 @@ void test_defense_curve_never_caps() {
         CHECK(got < 2000);
         prev = got;
     }
-    // The same curve read as a cut, for panels and prose.
-    CHECK(defenseCutPct(0) == 0);
-    CHECK(defenseCutPct(1) == 1);                    // visible rating never reads as 0%
-    CHECK(defenseCutPct(67) == 40);                  // Firewall Patch
-    CHECK(defenseCutPct(100) == 50);
-    CHECK(defenseCutPct(300) == 75);
-    CHECK(defenseCutPct(-100) == -50);
-    CHECK(defenseCutPct(10000) == 99);                // approaches 100, never reaches it
     // And the level rating is linear, with no bend and no ceiling to meet.
     CHECK(levelDefenseRating(0) == 0);
     CHECK(levelDefenseRating(-4) == 0);              // negatives are not a refund

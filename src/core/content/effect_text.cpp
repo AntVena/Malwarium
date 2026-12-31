@@ -182,6 +182,7 @@ EffectText effectText(const MoveDef& d) {
         {"hardenCap", d.hardenCap},
         {"pierce", d.armorPiercePct},
         {"cash", d.ransomCashPct},
+        {"harden", d.hardenOnHit},
         {"strip", d.tearDownPct},
         {"lock", d.lockTurns},
         {"scramble", d.scrambleTurns},
@@ -437,6 +438,7 @@ SpecRows specRows(const MoveDef& d) {
         s.add("POWER", "%+d%%", d.stackPowerPct);
         s.add("UP TO", "%+d%%", d.stackPowerCap);
     }
+    if (d.hardenOnHit) s.add("HARDENS", "%+d", d.hardenOnHit);
     if (d.hardenCap) s.add("HARDENS TO", "%+d", d.hardenCap);
     if (d.armsRansom) s.flag("ARMS RANSOM");
     if (d.ransomCashPct) s.add("COLLECTS", "%d%%", d.ransomCashPct);

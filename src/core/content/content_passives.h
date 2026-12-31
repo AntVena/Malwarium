@@ -24,19 +24,11 @@ constexpr int kRansomHoldTurns = 3;   // also sizes the combat screen's blip row
 constexpr int kRansomBracePowerPctByStage[4] = {0, 40, 100, 100};
 constexpr int kRansomStrikeDefensePctByStage[4] = {0, 10, 40, 30};
 
-// How full the Cipher wall has to be, against the cap of the brace that built it, to seize the move
-// that hits it. Half, so the cap can leave a long fight room to harden in.
-constexpr int kRansomSeizeWallPct = 50;
-
 // THE GRUDGE: Extortion Ledger's power bonus, scaled by the pool against the STAGE body (a levelled
 // maxHealth would make a Health-steered pet worse at its own line). A modest scale on a bonus that
 // pays at any size: the line is brute force from the first turn, not a ramp.
 constexpr int kLedgerGrudgeFullPct = 100;   // ...at a pool the size of the stage's own body
 constexpr int kLedgerGrudgeMaxPct = 100;    // ...and never more than doubling
-
-// What a SEIZED move hits for: this % of the cut the pet's Cipher stack makes, as bonus damage. It
-// is how the line SPENDS its wall. Without it the seizure measured as worth nothing.
-constexpr int kRansomSeizedWallPct = 100;   // 100 = the stack's full cut, as bonus damage
 
 // --- Phishing: On the Hook, and what any siphon obeys ------------------------------
 // Floors a siphon cannot drag its target below. What a floor holds back is not stolen, so it pays

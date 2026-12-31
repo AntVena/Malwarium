@@ -7075,6 +7075,18 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_LINE_RANSOMWARE.png"
     },
     {
+      "id": "screen_locker",
+      "name": "Screen Locker",
+      "kind": "ATK",
+      "power": 8,
+      "turns": 1,
+      "minStage": "Process",
+      "desc": "Encrypts nothing, but the note is up: arms the ransom and hardens you by 10 DEF for the fight, more with Power (to +150).",
+      "stats": "ATK 8 / HARDENS +10 / HARDENS TO +150 / ARMS RANSOM",
+      "group": "ransomware",
+      "icon": "assets/icons/ICON_LINE_RANSOMWARE.png"
+    },
+    {
       "id": "mbr_wipe",
       "name": "MBR Wipe",
       "kind": "ATK",
@@ -7337,18 +7349,6 @@ window.PEDIA_DATA = {
       "stats": "DEF 25 / SPAWN DEF / COPY HP 12%",
       "group": "worm",
       "icon": "assets/icons/ICON_LINE_WORM.png"
-    },
-    {
-      "id": "screen_locker",
-      "name": "Screen Locker",
-      "kind": "ATK",
-      "power": 0,
-      "turns": 1,
-      "minStage": "Process",
-      "desc": "Encrypts nothing and takes nothing - locks the screen for 4 turns, and arms the ransom.",
-      "stats": "ATK 0 / PASSES SHIELDS / ARMS RANSOM / FREEZE 4",
-      "group": "ransomware",
-      "icon": "assets/icons/ICON_LINE_RANSOMWARE.png"
     },
     {
       "id": "vish_hold",

@@ -64,6 +64,10 @@ one stat the answer to everything.
 **Braces do not answer a collection.** It is the line's mechanic and no swing. When a rival's brace
 did count, the payout was often nothing.
 
+**It plays no tricks.** It gets tougher and it gets angrier. Taking the rival's move is Metamorphic's
+ground, and freezing the rival is a way not to be hit, on the line that wants to be. Screen Locker is
+the attack that builds toughness: less than a brace can, and nothing can use it up first.
+
 **Its numbers have not had a balance pass.** That waits until every line's design is settled.
 
 ---
@@ -72,7 +76,7 @@ did count, the payout was often nothing.
 
 **A trojan is something the victim lets in, which then does the damage from the inside.** The passive
 used to be a chance to hijack a move. Nothing the rival did earned it, nobody saw it coming, and
-taking moves already belongs to Ransomware's seizure and Metamorphic's wildcards. Backdoor is the
+taking moves already belongs to Metamorphic's wildcards. Backdoor is the
 rival's own aggression counted out loud: each trap it springs is a mark, and at three its next attack
 hits itself. No roll anywhere in it.
 

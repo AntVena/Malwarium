@@ -235,14 +235,18 @@ const MoveDef kMoves[] = {
                "Encrypt AND leak: collects {cash}% of a held ransom early. +{stackPower}% Power on "
                "landing (to +{stackPowerCap}%).")
         .forLine("ransomware").stacksPower(12, 48).collectsRansom(75),
+    // The one that builds toughness and not Power: less than a brace can, and nothing can use it up.
+    attackMove("screen_locker", "Screen Locker", 8, Stage::Process,
+               "Encrypts nothing, but the note is up: arms the ransom and hardens you by "
+               "{harden} DEF for the fight, more with Power (to +{hardenCap}).")
+        .forLine("ransomware").hardensBy(10, 150).armsTheRansom(),
     attackMove("mbr_wipe", "MBR Wipe", 33, Stage::Daemon,
                "Overwrites the boot sector. Ignores {pierce}% armor; +{stackPower}% Power (to "
                "+{stackPowerCap}%).")
         .forLine("ransomware").stacksPower(18, 36).pierces(50),
 
     // --- RANSOMWARE, defend: a brace by Power, and what goes unused hardens (HardeningBrace)
-    // Each also arms the ransom, and a hit the ransom holds never touches the brace. A wall well
-    // on its way up seizes the move that hits it (RansomSeizure).
+    // Each also arms the ransom, and a hit the ransom holds never touches the brace.
     braceMove("aes_lockbox", "AES Lockbox", 14, Stage::Process,
               "Arms the ransom behind a brace scaled by Power. Brace left at your next turn "
               "hardens into DEF for the fight (to +{hardenCap}).")
@@ -349,10 +353,6 @@ const MoveDef kMoves[] = {
     // Every defence works by eating damage (combat.h). Phishing's opens late, because until Daemon
     // the line has one attack slot and this would be its only attack. Rot stacks on recast, so it
     // starts low.
-    attackMove("screen_locker", "Screen Locker", 0, Stage::Process,
-               "Encrypts nothing and takes nothing - locks the screen for {lock} turns, and arms "
-               "the ransom.")
-        .forLine("ransomware").locks(4).armsTheRansom(),
     attackMove("vish_hold", "Vish-Hold", 0, Stage::Daemon,
                "Calls the mark and keeps them on hold - frozen for {lock} turns.")
         .forLine("phishing").locks(3),

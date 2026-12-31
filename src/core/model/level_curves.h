@@ -33,9 +33,6 @@ int levelDefenseRating(int points);
 // dmg * (2 - 100 / (100 - defense)), which never quite doubles. All damage through Defence comes
 // here.
 int defendedDamage(int dmg, int defense);
-// The same as the share of a hit removed, negative below zero. For what a panel says, and for
-// kRansomSeizedWallPct.
-int defenseCutPct(int defense);
 
 // The max Health paid for a bonus the brace cap turned away, at one Health point's rate for each
 // point refused, so going past the cap is never worth more than staying under it. `perPointPct` is

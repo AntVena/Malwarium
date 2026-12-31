@@ -56,19 +56,6 @@ inline CrewExploit crewExploit(const CrewDef* c) {
 struct HardeningBrace {
     int amount = 0;   // of `Combatant::guard`, the part a Cipher row put there
     int cap = 0;
-    int slot = -1;    // the row's own, for the seizure a high wall arms
-};
-
-// A move the Ransomware line holds hostage. With the Cipher wall high enough
-// (kRansomSeizeWallPct) the pet SEIZES the next attack that hits it, and swings that move from the brace's own slot until the ransom
-// comes due. It sits in `Combatant::moves`, so nothing that reads a kit has to know what a seizure
-// is. Its chain step is parked: a payload is seized, not the toolkit around it.
-struct RansomSeizure {
-    bool armed = false;                   // the wall is up; the next attack is taken
-    int slot = -1;                        // which of the pet's own slots is occupied
-    const MoveDef* heldMove = nullptr;    // ...and what is waiting to come back to it
-    const MoveDef* heldFollow = nullptr;
-    bool holding() const { return heldMove != nullptr; }
 };
 
 // A combat participant. moves[0] is always the innate DEFAULT, so a pet is never actionless; the
@@ -213,7 +200,6 @@ struct Combatant {
     int ransomPool = 0;
     int ransomTurnsLeft = 0;    // of THIS side's turns, until it is collected
     bool ransomArmed = false;   // re-rolled at each of its turns; while up, a hit is held
-    RansomSeizure ransomSeizure;
     HardeningBrace hardening;
 
     // Armed Trojan traps. An incoming attack springs the top one.

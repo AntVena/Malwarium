@@ -41,10 +41,10 @@ struct WormKill {
     bool happened() const { return attackers + defenders > 0; }
 };
 
-// A ransom seizure on the last turn: the cue to play the seizing pet WORKED UP.
-struct Seizure {
+// A ransom that began on the last turn: the cue to play its holder WORKED UP.
+struct Provoked {
     bool happened = false;
-    bool onPlayer = false;   // whose pet seized (Combat's slot, not the seat)
+    bool onPlayer = false;   // whose pet it is (Combat's slot, not the seat)
 };
 
 // A con whose bubble broke last turn.
@@ -148,7 +148,7 @@ public:
     // devices of a duel draw the same frame.
     int strikeCount() const { return strikeCount_; }
     const WormKill& lastWormKill() const { return lastWormKill_; }
-    const Seizure& lastSeizure() const { return lastSeizure_; }
+    const Provoked& lastProvoked() const { return lastProvoked_; }
     const Backlash& lastBacklash() const { return lastBacklash_; }
     const FoundOut& lastFoundOut() const { return lastFoundOut_; }
     // Turns running by the same actor. For pacing only (Fight::beatsForTurn).
@@ -202,7 +202,7 @@ private:
     void applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
                      Side side, int moveIdx);
     // The hit pipeline's phases, in running order.
-    int swingDamage(Combatant& actor, const MoveDef& mv, Side side, bool swingingSeized);
+    int swingDamage(Combatant& actor, const MoveDef& mv, Side side);
     void buryReplicas(Combatant& worm, bool onPlayer);
     bool replicaAte(Combatant& actor, Combatant& target, const MoveDef& mv, int dmg,
                     Side side);
@@ -214,7 +214,6 @@ private:
     void stripArmour(const Combatant& actor, Combatant& target, const MoveDef& mv);
     int springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int baseDmg);
     bool holdForRansom(Combatant& target, int dmg);
-    void seizeMove(Combatant& target, const MoveDef& mv);
     int collectRansom(Combatant& actor, Combatant& target, int pct);
     // After the hit is spent, since Tripwire reads what it left.
     void applyRetaliation(Combatant& actor, Combatant& target, int dmg, int wallAbsorbed);
@@ -235,14 +234,12 @@ private:
     void siphonMaxHealth(Combatant& actor, Combatant& target, int pct);
 
     // A Defend cast, and what it can raise.
-    void applyDefend(Combatant& actor, Combatant& target, const MoveDef& mv, int moveIdx,
-                     Side side);
+    void applyDefend(Combatant& actor, Combatant& target, const MoveDef& mv, Side side);
     void brace(Combatant& actor, Combatant& target, const MoveDef& mv);
     void layTrojanTrap(Combatant& actor, const MoveDef& mv);
     void workOnBubble(Combatant& actor, Combatant& target, const MoveDef& mv);
     void workUp(Combatant& actor);
 
-    void releaseRansomSeizure(Combatant& c);   // inert when it holds nothing
     bool ransomArmRolls(const Combatant& c);
     bool stunLands(const Combatant& target);
     void clogSpeeds();   // at every scheduling point, so a copy lost is speed back at once
@@ -291,7 +288,7 @@ private:
     bool lastCutOffRun_ = false;
     int strikeCount_ = 0;
     WormKill lastWormKill_;
-    Seizure lastSeizure_;
+    Provoked lastProvoked_;
     Backlash lastBacklash_;
     FoundOut lastFoundOut_;
 };

@@ -86,16 +86,6 @@ int defendedDamage(int dmg, int defense) {
     return static_cast<int>((2 * num + den) / (2 * den));
 }
 
-// Rounded to the nearest whole percent, away from zero on a half, so a rating that is
-// visibly there never reads as a 0% cut.
-int defenseCutPct(int defense) {
-    const int64_t d = defense;
-    const int64_t den = defense >= 0 ? 100 + d : 100 - d;
-    const int64_t num = 100 * d;
-    return static_cast<int>(num >= 0 ? (2 * num + den) / (2 * den)
-                                     : -((-2 * num + den) / (2 * den)));
-}
-
 // The exchange and why it is this one are on the declaration (level_curves.h).
 int capOverflowHealth(int overflowPct, int perPointPct, int body) {
     if (overflowPct <= 0 || perPointPct <= 0 || body <= 0) return 0;

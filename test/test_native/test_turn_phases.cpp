@@ -151,7 +151,7 @@ void test_a_collected_ransom_costs_both_sides() {
     // A Cipher brace left up hardens in time for it.
     CHECK(collect([](Combatant& a, Combatant&) {
         a.guard = 50;
-        a.hardening = {50, 100, 0};
+        a.hardening = {50, 100};
     }).player().health == kBody - defendedDamage(100, 50));
     // The rival it drops never makes the pet pay.
     const Combat won = collect([](Combatant&, Combatant& t) { t.maxHealth = t.health = 50; });
@@ -167,60 +167,6 @@ void test_a_collected_ransom_costs_both_sides() {
     });
     CHECK(c.enemy().health == kBody - 60 && c.lastDamage() == 60);
     CHECK(c.player().health == kBody - 50 && c.player().ransomPool == 0);
-}
-
-// The Cipher wall arms a seizure when it fills, for a pet not already holding a move.
-void test_a_full_wall_arms_one_seizure() {
-    const MoveDef row = cipher(10, 20 * 100 / kRansomSeizeWallPct);
-    CHECK(!swing(row, nullptr, 2).player().ransomSeizure.armed);
-    CHECK(swing(row, nullptr, 3).player().ransomSeizure.armed);
-    CHECK(!swing(row, [](Combatant& a, Combatant&) {
-        a.ransomSeizure.heldMove = &kIdle;
-        a.ransomSeizure.slot = 1;
-    }, 3).player().ransomSeizure.armed);
-}
-
-// What the seizure takes, and the clock it runs on.
-void test_a_seizure_takes_the_payload_and_starts_the_clock() {
-    static const MoveDef kStep = attack(3);
-    const Setup armed = [](Combatant&, Combatant& t) {
-        t.chainFollow = {&kStep};
-        t.ransomSeizure.armed = true;
-        t.ransomSeizure.slot = 0;
-    };
-    const MoveDef hit = attack(100);
-    const Combat c = swing(hit, armed);
-    CHECK(c.enemy().moves[0] == &hit && !c.enemy().chainFollow[0]);
-    CHECK(c.enemy().ransomSeizure.heldFollow == &kStep);
-    CHECK(c.enemy().ransomTurnsLeft == kRansomHoldTurns);
-    // An attack that does no damage takes neither: the seizure and the ransom window both wait.
-    const Combat spared = swing(attack(0), [](Combatant&, Combatant& t) {
-        t.ransomSeizure.armed = true;
-        t.ransomSeizure.slot = 0;
-        t.ransomArmed = true;
-    });
-    CHECK(spared.enemy().ransomSeizure.armed && spared.enemy().ransomArmed);
-    CHECK(spared.enemy().moves[0] == &kIdle && spared.enemy().ransomTurnsLeft == 0);
-    // Announced on the turn it happened and no later one.
-    CHECK(c.lastSeizure().happened && !swing(hit, armed, 2).lastSeizure().happened);
-    // An unresolved wildcard is no payload: there is no pool on this side to roll it from.
-    MoveDef wild = hit;
-    wild.drawLineA = "worm";
-    CHECK(!swing(wild, armed).enemy().ransomSeizure.holding());
-}
-
-// A seized move has no follow-up, so the turn its ransom settles opens the brace it gave back
-// and not the step that brace leads to.
-void test_a_seized_cast_starts_no_chain() {
-    static const MoveDef taken = attack(1), step = attack(500);
-    const Combat c = swing(taken, [](Combatant& a, Combatant&) {
-        a.ransomSeizure.slot = 0;
-        a.ransomSeizure.heldMove = &kIdle;
-        a.ransomSeizure.heldFollow = &step;
-        a.ransomTurnsLeft = 2;
-    }, 2);
-    CHECK(!c.player().ransomSeizure.holding() && c.player().chainFollow[0] == &step);
-    CHECK(std::strcmp(c.lastMoveName(), kIdle.displayName) == 0);
 }
 
 // The pile of traps: three at most, the oldest giving way, the newest springing first.

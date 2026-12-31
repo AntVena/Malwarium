@@ -154,9 +154,9 @@ SeatCues seatCues(const CombatFrame& f, StageSeat seat) {
     const SeatBand band = bandOf(f.stage, seat);
     cues.motion = heldOnStage(impactNudgePx(shoveBeat, outward) + hop, band.x, band.w, outward);
 
-    const Seizure& seizure = combat.lastSeizure();
-    const StageSeat seizer = seizure.onPlayer != f.flip ? StageSeat::Local : StageSeat::Rival;
-    if (seizure.happened && seizer == seat) cues.workedUp = beat;
+    const Provoked& provoked = combat.lastProvoked();
+    const StageSeat holder = provoked.onPlayer != f.flip ? StageSeat::Local : StageSeat::Rival;
+    if (provoked.happened && holder == seat) cues.workedUp = beat;
     return cues;
 }
 

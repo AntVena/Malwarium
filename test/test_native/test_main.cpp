@@ -301,7 +301,6 @@ int g_failures = 0;
     RUN(test_chained_move_plays_both_halves) \
     RUN(test_level_stat_curves)             \
     RUN(test_defence_tier_retains_an_unspent_brace) \
-    RUN(test_ransom_seizes_the_attack_that_hits_a_full_wall) \
     RUN(test_ransom_pool_works_the_pet_up) \
     RUN(test_cipher_cast_arms_the_ransom) \
     RUN(test_combat_override_breaks_rule)   \
@@ -697,7 +696,7 @@ int g_failures = 0;
     RUN(test_fight_passive_strips_count_and_churn) \
     RUN(test_fight_status_glyphs_stand_under_their_owner) \
     RUN(test_fight_guest_sees_the_same_picture) \
-    RUN(test_fight_seizure_works_up_the_pet_that_seized) \
+    RUN(test_fight_a_new_ransom_works_its_holder_up) \
     RUN(test_fight_draw_is_nobodys_win) \
     RUN(test_fight_picker_tags_the_row_they_are_beside) \
     RUN(test_fight_panel_and_header_tell_the_fighters_apart) \
@@ -888,7 +887,7 @@ int g_failures = 0;
     RUN(test_stage_blow_moves_both_bodies) \
     RUN(test_stage_only_the_corrupted_tear) \
     RUN(test_stage_hit_shows_through_a_disguise) \
-    RUN(test_stage_seizure_swells_and_settles) \
+    RUN(test_stage_worked_up_swells_and_settles) \
     RUN(test_stage_struck_flock_lights_up) \
     RUN(test_stage_outro_takes_the_rival_apart) \
     RUN(test_stage_copies_rank_up_before_their_worm) \
@@ -1025,7 +1024,6 @@ int g_failures = 0;
     RUN(test_a_swing_pays_its_caster_only_for_damage) \
     RUN(test_death_blast_waits_for_the_kill_and_fires_once) \
     RUN(test_only_a_plain_brace_is_swapped) \
-    RUN(test_a_released_seizure_returns_the_chain) \
     RUN(test_an_empty_ransom_takes_no_turn) \
     RUN(test_fighter_readings) \
     RUN(test_polymorph_memory_fills_to_its_cap) \
@@ -1037,9 +1035,6 @@ int g_failures = 0;
     RUN(test_a_replay_casts_their_last_move) \
     RUN(test_an_unused_cipher_brace_hardens) \
     RUN(test_a_collected_ransom_costs_both_sides) \
-    RUN(test_a_full_wall_arms_one_seizure) \
-    RUN(test_a_seizure_takes_the_payload_and_starts_the_clock) \
-    RUN(test_a_seized_cast_starts_no_chain) \
     RUN(test_trojan_traps_stack_and_spring) \
     RUN(test_a_backdoor_turns_the_blow_on_its_maker) \
     RUN(test_a_strip_bares_the_target_first) \

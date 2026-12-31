@@ -298,7 +298,7 @@ void test_fight_status_glyphs_stand_under_their_owner() {
 // The guest's pet is Combat's enemy, so everything the screen seats or names is rebound to
 // who is LOCAL. Held by fighting a bout in both slots, stopping each on the same event, and
 // asking for the same picture wherever the two stand level. The events are the ones whose
-// record names a slot of its own: a hit, a lost copy and a seized move.
+// record names a slot of its own: a hit, a lost copy and a ransom begun.
 void test_fight_guest_sees_the_same_picture() {
     struct Case {
         const char* line; const char* mine; const char* theirs;
@@ -309,7 +309,7 @@ void test_fight_guest_sees_the_same_picture() {
         {"worm", "checksum_guard", "buffer_overflow",
          [](const Combat& c) { return c.lastWormKill().happened(); }},
         {"ransomware", "aes_lockbox", "packet_storm",
-         [](const Combat& c) { return c.lastSeizure().happened; }}};
+         [](const Combat& c) { return c.lastProvoked().happened; }}};
     const SpriteData* ms = content().sprite("SPR_PET_PAYPUP");
     const SpriteData* ts = content().sprite("SPR_PET_PINGCUB");
     for (const Case& k : cases) {
@@ -357,16 +357,16 @@ void test_fight_guest_sees_the_same_picture() {
     }
 }
 
-// --- Gate: the pet that seizes a move is the one that is worked up ---
-void test_fight_seizure_works_up_the_pet_that_seized() {
+// --- Gate: the pet given a ransom to hold is the one that is worked up ---
+void test_fight_a_new_ransom_works_its_holder_up() {
     Bout b;
     b.player = mkCombatant(content(), "PET", 400, 10, {"aes_lockbox"});
     b.player.setLine(content(), "ransomware");
     b.player.stage = Stage::Daemon;
     b.enemy = mkCombatant(content(), "RIVAL", 400, 13, {"packet_storm"});
     Combat c = b.fight();
-    for (int i = 0; i < 60 && !c.lastSeizure().happened; ++i) c.step();
-    CHECK(c.lastSeizure().happened && c.lastSeizure().onPlayer);
+    for (int i = 0; i < 60 && !c.lastProvoked().happened; ++i) c.step();
+    CHECK(c.lastProvoked().happened && c.lastProvoked().onPlayer);
     const auto green = [&](int beat, bool leftHalf) {
         b.v.hitBeat = beat;
         const Framebuffer fb = b.draw(c);

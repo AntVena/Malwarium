@@ -26,17 +26,6 @@ void test_swing_strength_reads_every_pool_it_owns() {
         a.mods.arm(ModEffect::LowHealthPowerPct, 30, 40);
         a.health = 300;
     }) == 140);
-    // A seized move swings with the wall behind it; the pet's own slots do not.
-    CHECK(damage(hit, [](Combatant& a, Combatant&) {
-        a.ransomSeizure.heldMove = &kIdle;
-        a.ransomSeizure.slot = 0;
-        a.stackDefenseBonus = 100;
-    }) == 100 + defenseCutPct(100) * kRansomSeizedWallPct / 100);
-    CHECK(damage(hit, [](Combatant& a, Combatant&) {
-        a.ransomSeizure.heldMove = &kIdle;
-        a.ransomSeizure.slot = 1;
-        a.stackDefenseBonus = 100;
-    }) == 100);
     // Health T2 rides a damaging hit, and gives a cast that deals none nothing.
     const Setup heavy = [](Combatant& a, Combatant&) { a.ownHealthDamagePct = 10; };
     CHECK(damage(hit, heavy) == 200);
@@ -156,7 +145,7 @@ void test_a_swing_pays_its_caster_only_for_damage() {
         a.crewExploit.kind = CrewExploitKind::LeechOnHit;
         a.crewExploit.turns = 3;
     }).player().health == 501);
-    // An attack that arms the ransom is still an attack: only a pure rider works the pet up.
+    // An attack that arms the ransom is still an attack: only a brace turns it into Power.
     MoveDef note = hit;
     note.armsRansom = true;
     const Setup owed = [](Combatant& a, Combatant&) {
@@ -164,9 +153,6 @@ void test_a_swing_pays_its_caster_only_for_damage() {
         a.ransomPool = 200;
     };
     CHECK(swing(note, owed).player().powerMultPct == 100);
-    note.power = 0;
-    note.lockTurns = 1;
-    CHECK(swing(note, owed).player().powerMultPct > 100);
 }
 
 // Deadman Switch answers the hit that puts the pet down, once, whoever gets back up.
@@ -213,22 +199,6 @@ void test_only_a_plain_brace_is_swapped() {
 void test_an_empty_ransom_takes_no_turn() {
     const Combat c = swing(attack(100), [](Combatant& a, Combatant&) { a.ransomTurnsLeft = 1; });
     CHECK(c.enemy().health == kBody - 100);
-}
-
-// A settled ransom hands the slot back whole: the move and the step it leads into.
-void test_a_released_seizure_returns_the_chain() {
-    const MoveDef taken = attack(1);
-    const MoveDef step = attack(2);
-    Combatant a = fighter(taken, 1000);
-    a.ransomSeizure.slot = 0;
-    a.ransomSeizure.heldMove = &kIdle;
-    a.ransomSeizure.heldFollow = &step;
-    a.ransomTurnsLeft = 1;
-    Combat c;
-    c.begin(a, fighter(kIdle, 1), {Combat::Stakes::Safe, 3});
-    c.step();
-    CHECK(c.player().moves[0] == &kIdle && c.player().chainFollow[0] == &step);
-    CHECK(!c.player().ransomSeizure.holding());
 }
 
 // The readings a fighter answers on its own.

@@ -110,7 +110,7 @@ void installMod(Combatant& c, const ModDef& m) {
             c.defense += mag * movesOfKind(c, MoveDef::Kind::Defend);
             break;
         case ModEffect::ExtortionLedger:
-            // The standing half. Only the seizure WINDOW opens and closes mid-fight.
+            // The standing half. The other comes and goes with the ransom.
             c.defense += mag;
             c.mods.apply(m.effectKind, mag, m.magnitude2);
             break;

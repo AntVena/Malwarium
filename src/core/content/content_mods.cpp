@@ -280,8 +280,6 @@ const ModDef kMods[] = {
      "Each new KIND of effect you land pays {mag} stat points. Metamorphic only.",
      false, ItemDef::Rarity::Epic, 5, 57, ModEffect::PolymorphEffectPct, 6, 0,
      nullptr, 0, /*requiresLine=*/"metamorphic"},
-    // The power rides an unpaid ransom, the line's ordinary state, and not a seized move, which
-    // most fights never reach.
     {/*wire=*/32, "extortion_ledger", "Extortion Ledger", "+DEF",
      "Raises DEF by {mag}; an unpaid ransom adds {mag2}%+ power, more the deeper it runs.",
      false, ItemDef::Rarity::Epic, 5, 58, ModEffect::ExtortionLedger, 54, 90,

@@ -126,14 +126,6 @@ int Combat::pickSlot(const Combatant& self, SlotPool pool) {
     return -1;
 }
 
-void Combat::releaseRansomSeizure(Combatant& c) {
-    RansomSeizure& seize = c.ransomSeizure;
-    if (!seize.holding()) return;
-    c.moves[seize.slot] = seize.heldMove;
-    c.chainFollow[seize.slot] = seize.heldFollow;
-    seize = RansomSeizure{};
-}
-
 bool braceOnlyDefend(const MoveDef& m) {
     // What a wildcard rolls may be a trap or a spawn.
     if (moveIsWildcard(m)) return false;
@@ -186,21 +178,16 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
                          Side side, int moveIdx) {
     target.mirrorFired = false;
     target.poolAbsorbedHit = false;
-    if (mv->armsRansom && hasLinePassive(actor.linePassives, LinePassive::RansomNote)) {
+    if (mv->armsRansom && hasLinePassive(actor.linePassives, LinePassive::RansomNote))
         actor.ransomArmed = true;
-        if (moveIsPureRider(*mv)) workUp(actor);
-    }
     if (mv->kind != MoveDef::Kind::Attack) {
-        applyDefend(actor, target, *mv, moveIdx, side);
+        applyDefend(actor, target, *mv, side);
         return;
     }
 
     if (mv->tearDownPct > 0) tearDown(target, mv->tearDownPct);
-    // The captor swinging what it seized: the move is in that slot while the ransom runs.
-    const bool swingingSeized =
-        actor.ransomSeizure.holding() && moveIdx == actor.ransomSeizure.slot;
 
-    int dmg = swingDamage(actor, *mv, side, swingingSeized);
+    int dmg = swingDamage(actor, *mv, side);
     // A replica that takes the hit ends the turn. The caster is still paid: it dealt damage.
     if (replicaAte(actor, target, *mv, dmg, side)) {
         payCaster(actor, target, *mv, /*dealt=*/dmg);
@@ -213,7 +200,6 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
     const int baseDmg = dmg;   // before mitigation
     if (holdForRansom(target, baseDmg)) {
         stripArmour(actor, target, *mv);
-        seizeMove(target, *mv);
         payCaster(actor, target, *mv, /*dealt=*/baseDmg);
         closeSwing(actor, target, *mv, baseDmg, side, TurnKind::RansomedStrike);
         return;
@@ -227,7 +213,6 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
                  target.bubbleDotTurns);
     dmg = soakShieldPool(target, dmg);
     dmg = springTrojanTrap(actor, target, dmg, baseDmg);
-    if (dmg > 0) seizeMove(target, *mv);
     // Below 0 is allowed, here and wherever Health is spent: a death-save weighs how far
     // (checkOutcome, which owns the floor).
     target.health -= dmg;
@@ -277,6 +262,13 @@ static int stackRoom(int held, int gain, int cap) {
     return std::max(0, std::min(gain, cap - held));
 }
 
+// Hardened DEF, for the fight, up to `cap`.
+static void stackDefense(Combatant& actor, Combatant& watcher, int by, int cap) {
+    const int gain = stackRoom(actor.stackDefenseBonus, by, cap);
+    actor.stackDefenseBonus += gain;
+    if (copiesBuffs(watcher)) watcher.stackDefenseBonus += gain;
+}
+
 // What a siphon takes from a stat at `have`: what it asked for, or all there is above the floor.
 // The thief is paid only what was taken.
 //
@@ -309,6 +301,8 @@ void Combat::payCaster(Combatant& actor, Combatant& target, const MoveDef& mv, i
     if (hasLinePassive(actor.linePassives, LinePassive::Lure)) setTheHook(actor, mv);
     applyCrewOnHit(actor, dealt);
     stackLockoutPower(actor, target, mv);
+    if (mv.hardenOnHit > 0)
+        stackDefense(actor, target, mv.hardenOnHit * actor.livePower() / 100, mv.hardenCap);
 }
 
 static int newBubble(const Combatant& c) {
@@ -328,8 +322,7 @@ void Combat::setTheHook(Combatant& actor, const MoveDef& mv) {
 }
 
 // What the swing is worth before the far side has any say, so nothing here reads the target.
-int Combat::swingDamage(Combatant& actor, const MoveDef& mv, Side side,
-                        bool swingingSeized) {
+int Combat::swingDamage(Combatant& actor, const MoveDef& mv, Side side) {
     int mult = actor.livePower();
     // Extortion Ledger (mod): more, the more ransom is still owed.
     if (actor.ransomPool > 0) {
@@ -340,10 +333,6 @@ int Combat::swingDamage(Combatant& actor, const MoveDef& mv, Side side,
     if (healthPct(actor) <= actor.mods.mag(ModEffect::LowHealthPowerPct))
         mult += actor.mods.mag2(ModEffect::LowHealthPowerPct);
     int dmg = mv.power * mult / 100;
-    // A seized move swings the wall that took it, by the cut that wall would have made.
-    if (swingingSeized)
-        dmg = dmg * (100 + defenseCutPct(actor.stackDefenseBonus) * kRansomSeizedWallPct /
-                               100) / 100;
     dmg += wormReplicaDamage(actor);
     if (side == Side::Enemy) dmg = dmg * actor.enemyDamageMultPct / 100;
     // Speed T1. The fight has one opening blow, whoever lands it and whatever it hits.
@@ -594,13 +583,12 @@ static int bracedBy(const Combatant& c, const MoveDef& mv) {
 }
 
 void Combat::applyDefend(Combatant& actor, Combatant& target, const MoveDef& mv,
-                         int moveIdx, Side side) {
+                         Side side) {
     workUp(actor);   // first: a Cipher brace is only as thick as its caster is mean
     brace(actor, target, mv);
     if (mv.hardenCap > 0) {
         actor.hardening.amount += bracedBy(actor, mv);
         actor.hardening.cap = mv.hardenCap;
-        actor.hardening.slot = moveIdx;
     }
     if (mv.trapArm > 0) layTrojanTrap(actor, mv);
     setLast(mv.displayName, 0, side, TurnKind::Plain);
@@ -621,21 +609,13 @@ void Combat::brace(Combatant& actor, Combatant& target, const MoveDef& mv) {
 }
 
 // Cipher: the brace nobody used becomes Defense for the rest of the fight, up to the move's cap.
-// Once the wall is high enough, the next attack to hit it is seized (seizeMove).
 void Combat::hardenBrace(Combatant& actor, Combatant& target) {
     const HardeningBrace brace = actor.hardening;
     actor.hardening = {};
     if (brace.cap <= 0) return;
     const int unused = std::min(brace.amount, actor.guard);
     actor.guard -= unused;
-    const int gain = stackRoom(actor.stackDefenseBonus, unused, brace.cap);
-    actor.stackDefenseBonus += gain;
-    if (copiesBuffs(target)) target.stackDefenseBonus += gain;
-    if (actor.ransomSeizure.holding() ||
-        actor.stackDefenseBonus < brace.cap * kRansomSeizeWallPct / 100)
-        return;
-    actor.ransomSeizure.armed = true;
-    actor.ransomSeizure.slot = brace.slot;
+    stackDefense(actor, target, unused, brace.cap);
 }
 
 // Over the cap, the oldest drops.
@@ -686,25 +666,12 @@ int Combat::springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int b
 // number waits: the riders still land. A brace that arms a second hit adds it to the same clock.
 bool Combat::holdForRansom(Combatant& target, int dmg) {
     if (dmg <= 0 || !target.ransomArmed) return false;
+    if (target.ransomPool == 0)
+        lastProvoked_ = {/*happened=*/true, /*onPlayer=*/&target == &player_};
     target.ransomPool += dmg;
     if (target.ransomTurnsLeft == 0) target.ransomTurnsLeft = kRansomHoldTurns;
     target.ransomArmed = false;
     return true;
-}
-
-// A SEIZURE, armed by a high enough Cipher wall, takes the attack itself and swings it from the brace's own
-// slot until the ransom is collected. Not a wildcard, which the ransomer has no pool to roll.
-void Combat::seizeMove(Combatant& target, const MoveDef& mv) {
-    RansomSeizure& seize = target.ransomSeizure;
-    if (!seize.armed || moveIsWildcard(mv)) return;
-    seize.heldMove = target.moves[seize.slot];
-    seize.heldFollow = target.chainFollow[seize.slot];
-    target.moves[seize.slot] = &mv;
-    target.chainFollow[seize.slot] = nullptr;
-    // Its release is the ransom's clock.
-    if (target.ransomTurnsLeft == 0) target.ransomTurnsLeft = kRansomHoldTurns;
-    lastSeizure_ = {/*happened=*/true, /*onPlayer=*/&target == &player_};
-    seize.armed = false;
 }
 
 // One side's payment, through what it is WEARING. Not its brace, which answers a swing. Returns
@@ -723,7 +690,6 @@ int Combat::collectRansom(Combatant& actor, Combatant& target, int pct) {
     const int due = std::max(1, actor.ransomPool * pct / 100);
     actor.ransomPool = 0;
     actor.ransomTurnsLeft = 0;
-    releaseRansomSeizure(actor);
     const int turnedAway = std::max(0, due - defendedDamage(due, actor.liveDefense()));
     const int paid = soakShieldPool(target, throughArmour(target, due + turnedAway));
     target.health -= paid;
@@ -888,8 +854,6 @@ bool Combat::settleRansom(Combatant& actor, Combatant& target, Side side) {
     // Collected on the ransomer's own turns, and it is that turn. Ahead of the stun, so a frozen pet
     // still collects.
     if (actor.ransomTurnsLeft > 0 && --actor.ransomTurnsLeft == 0) {
-        // Even with nothing banked: a seizure never outlives its ransom.
-        releaseRansomSeizure(actor);
         if (actor.ransomPool > 0) {
             setLast("RANSOM PAID", collectRansom(actor, target, 100), side, TurnKind::Strike);
             applyDeathBlast(actor, target);
@@ -963,10 +927,8 @@ bool Combat::backfire(Combatant& actor, Combatant& target, const TurnCast& cast,
     if (!backdoorOpen(target) || mv.kind != MoveDef::Kind::Attack || mv.power <= 0)
         return false;
     target.backdoorMarks = target.mods.mag(ModEffect::BackdoorFoothold);
-    const bool seized = actor.ransomSeizure.holding() && cast.moveIdx == actor.ransomSeizure.slot;
     actor.poolAbsorbedHit = actor.mirrorFired = false;
-    const int dealt =
-        soakShieldPool(actor, throughArmour(actor, swingDamage(actor, mv, side, seized)));
+    const int dealt = soakShieldPool(actor, throughArmour(actor, swingDamage(actor, mv, side)));
     actor.health -= dealt;
     lastBacklash_ = {Backlash::From::Backdoor, dealt};
     setLast("BACKDOORED", 0, side, TurnKind::Backfire);
@@ -1094,7 +1056,7 @@ bool Combat::step() {
 // Scheduled, or handed over by a failed escape: either way it counts the same.
 void Combat::takeTurn(Side side) {
     lastWormKill_ = {};
-    lastSeizure_ = {};
+    lastProvoked_ = {};
     lastBacklash_ = {};
     lastFoundOut_ = {};
     // How many turns this side has now taken in a row: a longer run plays quicker (fight.h).

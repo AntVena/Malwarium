@@ -612,41 +612,6 @@ void test_defence_tier_retains_an_unspent_brace() {
     CHECK(spec.player().guard > plain.player().guard);   // investment carries more of it
 }
 
-// The Ransomware seizure (RansomSeizure): a FULL Cipher wall with a ransom running stops absorbing
-// and takes the attack that hits it, swinging it out of the brace's own slot until the ransom
-// settles, then handing it back.
-void test_ransom_seizes_the_attack_that_hits_a_full_wall() {
-    ContentRegistry r = ContentRegistry::embedded();
-    const MoveDef* cipher = r.move("aes_lockbox");
-    const MoveDef* enemyHit = r.move("packet_storm");
-    CHECK(cipher->hardenCap > 0);                  // it is a Cipher row
-
-    Combatant p = mkCombatant(r, "P", 400, 10, {"aes_lockbox"});
-    p.setLine(r, "ransomware");                          // the passive rides the LINE
-    p.stage = Stage::Daemon;                             // ...and its arm chance by stage
-    Combatant e = mkCombatant(r, "E", 400, 10, {"packet_storm"});
-    Combat cb;
-    cb.begin(p, e, {Combat::Stakes::Safe, 5});
-
-    // Run until the wall is full, a ransom is running, and a hit has landed into it.
-    int slot = -1;
-    for (int i = 0; i < 60 && !cb.player().ransomSeizure.holding(); ++i) cb.step();
-    CHECK(cb.player().ransomSeizure.holding());          // something was taken
-    CHECK(cb.lastSeizure().happened && cb.lastSeizure().onPlayer);   // the screen's cue
-    slot = cb.player().ransomSeizure.slot;
-    CHECK(slot >= 0);
-    // What it took is the attack that hit, and it now occupies the brace's own slot, so
-    // the roll, the picker and every readout see it without knowing what a seizure is.
-    CHECK(cb.player().moves[slot] == enemyHit);
-    CHECK(cb.player().ransomSeizure.heldMove == cipher);  // ...and the brace is waiting
-    CHECK(cb.player().ransomTurnsLeft > 0);               // held only while the ransom is
-
-    // Settle the ransom: the seized move goes home and the brace comes back.
-    for (int i = 0; i < 40 && cb.player().ransomSeizure.holding(); ++i) cb.step();
-    CHECK(!cb.player().ransomSeizure.holding());
-    CHECK(cb.player().moves[slot] == cipher);            // given back, same slot
-}
-
 // A Cipher cast ARMS the ransom outright: at Boot, where Ransom Note never rolls, so the
 // only thing that can have armed it is the brace. A pet without the passive arms nothing.
 void test_cipher_cast_arms_the_ransom() {
@@ -689,10 +654,12 @@ void test_ransom_pool_works_the_pet_up() {
     const auto hit = cast("packet_storm");
     CHECK(hit.second.defense ==
           hit.first.defense + 40 * kRansomStrikeDefensePctByStage[si] / 100);
-    // Screen Locker spends its turn the way a brace does, and works the pet up the same.
+    // Screen Locker hardens on top of that, by its caster's Power, and says so on the fight's wall.
     const auto lock = cast("screen_locker");
-    CHECK(lock.second.powerMultPct ==
-          lock.first.powerMultPct + 40 * kRansomBracePowerPctByStage[si] / 100);
+    CHECK(lock.second.defense == hit.second.defense);
+    CHECK(lock.second.stackDefenseBonus - lock.first.stackDefenseBonus ==
+          r.move("screen_locker")->hardenOnHit * lock.first.livePower() / 100);
+    CHECK(lock.second.ransomArmed && lock.second.powerMultPct == lock.first.powerMultPct);
 }
 
 // The Exploit override commands the next move AND breaks the no-consecutive rule:
@@ -2317,8 +2284,8 @@ void test_mod_niche_flavour_data_driven() {
     // requiresLine is an EQUIP-time check (core/model/mod_fit.h), so this wires up off-line too
     // (test_mod_hard_line_gate).
     //
-    // The STANDING half is DEF rating and lands on the base. The seizure half only pays while one
-    // is held, which opens and closes mid-fight, so it is parked for the damage path to read live.
+    // The STANDING half is DEF rating and lands on the base. The other half only pays while
+    // a ransom is held, so it is parked for the damage path to read live.
     const Combatant el = build("extortion_ledger");
     CHECK(el.defense == base.defense + 54);
     CHECK(el.powerMultPct == base.powerMultPct);

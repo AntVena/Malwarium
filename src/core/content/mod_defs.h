@@ -50,8 +50,7 @@ enum class ModEffect : uint8_t {
     // ModDef::requiresLine gates it.
     StealAmplifyPct,      // Phishing: +magnitude% on what a lure takes from a hooked rival
     BackdoorFoothold,     // Trojan: this many Backdoor marks never close
-    // Ransomware: magnitude DEF rating, and magnitude2% attack power while a pool is held. On the
-    // POOL and not a seizure: most fights never reach one.
+    // Ransomware: magnitude DEF rating, and magnitude2% attack power while a pool is held.
     ExtortionLedger,
     ReplicaWorthPct,      // Worm: a copy is worth magnitude% more, in Health or damage
     // Metamorphic: an EFFECT KIND not yet cast this fight (moveEffectMask) pays magnitude of
