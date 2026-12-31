@@ -176,7 +176,7 @@ void test_verb_rule_on_maint_pages() {
 // --- Gate: a cabinet and the sim tier are dials, so neither has a cursor ---
 void test_verb_rule_on_dials() {
     const Framebuffer cab = drawn([](Framebuffer& f) {
-        drawArcadeCabinet(f, reg(), arcadeGames()[0], ArcadeDifficulty::Medium, {});
+        drawArcadeCabinet(f, reg(), arcadeGames()[0], ArcadeCabinetView{});
     });
     checkPage(cab, {"A DIFF  B START  C BACK", nullptr, 0});
     const Framebuffer sim = drawn([](Framebuffer& f) { drawSimTier(f, 0, kSimDummyTiers); });

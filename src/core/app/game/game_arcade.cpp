@@ -4,6 +4,7 @@
 
 #include "tunables.h"
 #include "core/content/content_arcade.h"
+#include "core/model/lcg.h"
 #include "core/ui/prose_page.h"
 
 // game_arcade.cpp (GAMES): the arcade cabinets, a menu and a till. A cabinet starts a minigame that
@@ -130,7 +131,13 @@ void Game::finishArcadeRun(bool won, int score, int scoreMax) {
     const ArcadeRun run = *arcade_;
     arcade_.reset();
     ArcadeTally& tally = player_.op.tallies.arcade[run.cabinet];
-    const ArcadeResult result = run.settled(won, score, scoreMax, tally.best);
+    ArcadeResult result = run.settled(won, score, scoreMax, tally.best);
+    if (won && run.cabinet == player_.op.tallies.hotCabinet) {
+        result.cacheId = arcadeHotCacheId(run.difficulty);
+        takeFoundCache(result.cacheId);
+        player_.op.tallies.moveHotCabinet(lcgAdvance(rng_) >> 16);
+        result.nowHot = player_.op.tallies.hotCabinet;
+    }
     arcadeScreen_.showResult(result);
     player_.op.bits += result.bits;
     player_.pet.model.setHappiness(player_.pet.model.happiness() + kArcadePlayHappy);

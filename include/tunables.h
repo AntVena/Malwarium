@@ -516,11 +516,13 @@ constexpr int kPlayBitsPerUnit = 2;
 constexpr int kStackerStepMs = 110;   // at the heartbeat's pace the timing is trivial
 
 // --- The arcade ------------------------------------------------------------
-// Half for playing and half for playing well, so a perfect run is worth twice a bad one and neither
-// is worth more than exploring.
+// A flat half for playing, and a skill half that climbs with the dial: a harder board at the same
+// pay would leave EASY the only sensible setting.
 constexpr int kArcadePlayBits = 32;
 constexpr int kArcadePlayHappy = 10;
-constexpr int kArcadeScoreBits = 32;
+constexpr int kArcadeScoreBitsEasy = 32;
+constexpr int kArcadeScoreBitsMedium = 48;
+constexpr int kArcadeScoreBitsHard = 64;
 // The step of a paced game, as a share of its own. Medium has to be 100: it is the hatch's board.
 constexpr int kArcadeSpeedPctEasy = 160;
 constexpr int kArcadeSpeedPctMedium = 100;

@@ -216,7 +216,7 @@ void test_fragger_cabinet_leaves_the_disk_alone() {
     CHECK(g.nav() == Game::Nav::ArcadeResult);
     CHECK(g.model().fragmentation() == 60);
     // past the line: full
-    CHECK(g.operatorRecord().bits == bits + kArcadePlayBits + kArcadeScoreBits);
+    CHECK(g.operatorRecord().bits == bits + kArcadePlayBits + kArcadeScoreBitsMedium);
     CHECK(arcadeTally(g, row).wins == 1);
     CHECK(arcadeTally(g, row).best == kFraggerWinScore + 5);   // the best is unclamped
 }

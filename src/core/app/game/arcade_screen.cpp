@@ -2,6 +2,7 @@
 
 #include "tunables.h"
 #include "core/app/operator.h"
+#include "core/content/registry.h"
 #include "core/ui/arcade_screen.h"
 #include "core/ui/layout.h"
 
@@ -40,13 +41,19 @@ void ArcadeScreen::drawList(Framebuffer& fb, const ArcadeHost& host) const {
     v.n = host.operatorRecord().tallies.cabinetsOffered(rows);
     v.tallies = host.operatorRecord().tallies.arcade;
     v.cursor = row_;
+    v.hot = host.operatorRecord().tallies.hotCabinet;
     v.beat = host.screenBeat();
     drawArcadeList(fb, host.content(), v);
 }
 
 void ArcadeScreen::drawCabinet(Framebuffer& fb, const ArcadeHost& host) const {
-    drawArcadeCabinet(fb, host.content(), arcadeGames()[row_], difficulty_,
-                      host.operatorRecord().tallies.arcade[row_]);
+    const OperatorTallies& tallies = host.operatorRecord().tallies;
+    ArcadeCabinetView v;
+    v.difficulty = difficulty_;
+    v.tally = tallies.arcade[row_];
+    if (row_ == tallies.hotCabinet)
+        v.hotCache = host.content().item(arcadeHotCacheId(difficulty_))->displayName;
+    drawArcadeCabinet(fb, host.content(), arcadeGames()[row_], v);
 }
 
 void ArcadeScreen::drawResult(Framebuffer& fb, const ArcadeHost& host) const {
@@ -59,6 +66,10 @@ void ArcadeScreen::drawResult(Framebuffer& fb, const ArcadeHost& host) const {
     v.newBest = r.newBest;
     v.bits = r.bits;
     v.happy = kArcadePlayHappy;
+    if (r.cacheId) {
+        v.cache = host.content().item(r.cacheId)->displayName;
+        v.nowHot = arcadeGames()[r.nowHot].displayName;
+    }
     drawArcadeResult(fb, arcadeGames()[r.cabinet], v);
 }
 

@@ -20,6 +20,7 @@ struct ArcadeListView {
     // Parallel to the full roster and indexed through `rows`.
     const ArcadeTally* tallies = nullptr;
     int cursor = 0;                  // a roster index, not a row position
+    int hot = -1;                    // ...as is the HOT one
     int beat = 0;
 };
 void drawArcadeList(Framebuffer& fb, const ContentRegistry& reg, const ArcadeListView& v);
@@ -28,9 +29,14 @@ void drawArcadeList(Framebuffer& fb, const ContentRegistry& reg, const ArcadeLis
 // The tally's `best` is drawn only where a run HAS a score to keep, which is
 // what makes the two endless cabinets legible as endless: their page shows a number to
 // beat rather than a finish to reach.
-void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg,
-                       const ArcadeGameDef& def, ArcadeDifficulty difficulty,
-                       const ArcadeTally& tally);
+struct ArcadeCabinetView {
+    ArcadeDifficulty difficulty = ArcadeDifficulty::Medium;
+    ArcadeTally tally;
+    // What a win pays on top while this is the HOT cabinet, or null.
+    const char* hotCache = nullptr;
+};
+void drawArcadeCabinet(Framebuffer& fb, const ContentRegistry& reg, const ArcadeGameDef& def,
+                       const ArcadeCabinetView& v);
 
 // The payout screen a finished run lands on.
 struct ArcadeResultView {
@@ -43,6 +49,10 @@ struct ArcadeResultView {
     bool newBest = false;            // this run is what set it
     int bits = 0;                    // what was actually banked
     int happy = 0;
+    // The HOT cabinet's cache by name, and the cabinet that is HOT now. Both null when the run did
+    // not win one.
+    const char* cache = nullptr;
+    const char* nowHot = nullptr;
 };
 void drawArcadeResult(Framebuffer& fb, const ArcadeGameDef& def, const ArcadeResultView& v);
 

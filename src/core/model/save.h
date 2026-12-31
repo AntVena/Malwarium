@@ -33,7 +33,7 @@ constexpr int kSaveTextCap = 28;     // matches EventLog's LogEntry.text
 //
 // Some versions put nothing on the wire, and exist for a rename row to retire against (v54, v70,
 // v73).
-constexpr uint16_t kSaveVersion = 84;
+constexpr uint16_t kSaveVersion = 85;
 
 // The oldest blob deserialize will read, and the ONLY thing that retires a rename row (see
 // `renamedIds`) or the code that reads an old save. Raising it strands every save older than it, so
@@ -254,6 +254,7 @@ struct SaveOperator {
     std::vector<int32_t> arcadePlays;
     std::vector<int32_t> arcadeWins;
     std::vector<int32_t> arcadeBest;
+    SaveId arcadeHot;                // the HOT cabinet's id, empty for the first
     // Two bits per QuoteDef::wire, low pair first (OperatorTallies::quoteTier).
     std::vector<uint8_t> quoteStates;
 

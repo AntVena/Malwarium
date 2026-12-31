@@ -79,6 +79,17 @@ int OperatorTallies::cabinetsOffered(int (&out)[kArcadeMaxCabinets]) const {
     return n;
 }
 
+void OperatorTallies::moveHotCabinet(uint32_t roll) {
+    int rows[kArcadeMaxCabinets] = {0};
+    const int n = cabinetsOffered(rows);
+    const int others = n - 1;
+    if (others <= 0) return;
+    const int pick = static_cast<int>(roll % static_cast<uint32_t>(others));
+    int at = 0;
+    while (at < others && rows[at] != hotCabinet) ++at;
+    hotCabinet = rows[(at + 1 + pick) % n];
+}
+
 int OperatorWorld::areasCleared() const {
     int n = 0;
     for (int a = 0; a < kAreaCount; ++a) n += areaCleared(a) ? 1 : 0;

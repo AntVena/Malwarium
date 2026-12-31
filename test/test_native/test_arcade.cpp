@@ -4,6 +4,7 @@
 
 #include <set>
 
+#include "core/model/lcg.h"
 #include "core/ui/arcade_screen.h"
 
 namespace {
@@ -102,7 +103,7 @@ void test_arcade_perfect_board_pays_the_bonus() {
     g.onButton(press(Button::B));                 // park -> finish
 
     CHECK(g.nav() == Game::Nav::ArcadeResult);
-    CHECK(g.operatorRecord().bits == bits + kArcadePlayBits + kArcadeScoreBits);
+    CHECK(g.operatorRecord().bits == bits + kArcadePlayBits + kArcadeScoreBitsMedium);
     CHECK(arcadeTally(g, row).wins == 1);
 }
 
@@ -294,10 +295,10 @@ void test_arcade_run_settles_at_the_till_and_is_dropped() {
     const ArcadeRun run = ArcadeRun::started(2, ArcadeDifficulty::Hard);
     CHECK(run.cabinet == 2 && run.difficulty == ArcadeDifficulty::Hard);
     const ArcadeResult half = run.settled(false, 5, 10, 7);
-    CHECK(half.cabinet == 2 && half.bits == kArcadePlayBits + kArcadeScoreBits / 2);
+    CHECK(half.cabinet == 2 && half.bits == kArcadePlayBits + kArcadeScoreBitsHard / 2);
     CHECK(!half.newBest);                          // 5 does not beat 7
-    CHECK(run.settled(true, 30, 10, 0).bits == kArcadePlayBits + kArcadeScoreBits);
-    CHECK(run.settled(true, 0, 0, 0).bits == kArcadePlayBits + kArcadeScoreBits);
+    CHECK(run.settled(true, 30, 10, 0).bits == kArcadePlayBits + kArcadeScoreBitsHard);
+    CHECK(run.settled(true, 0, 0, 0).bits == kArcadePlayBits + kArcadeScoreBitsHard);
     CHECK(run.settled(false, 0, 0, 0).bits == kArcadePlayBits);
     CHECK(run.settled(true, 9, 10, 8).newBest && !run.settled(true, 9, 0, 0).newBest);
 
@@ -310,6 +311,83 @@ void test_arcade_run_settles_at_the_till_and_is_dropped() {
     CHECK(playStackerBoard(g, [&](int k) { return stackerHoldLine(g.stacker(), k); }));
     g.onButton(press(Button::B));                 // finish -> the till
     CHECK(g.nav() == Game::Nav::ArcadeResult && !g.inArcadeRun());
+}
+
+// The skill half climbs with the dial, so no setting is the best at every skill, and the flat half
+// does not.
+void test_arcade_a_harder_dial_pays_more_for_playing_well() {
+    int last = 0;
+    for (const auto d : {ArcadeDifficulty::Easy, ArcadeDifficulty::Medium, ArcadeDifficulty::Hard}) {
+        const ArcadeRun run = ArcadeRun::started(0, d);
+        CHECK(run.settled(false, 0, 10, 0).bits == kArcadePlayBits);
+        CHECK(run.settled(true, 10, 10, 0).bits == kArcadePlayBits + arcadeSkillBits(d));
+        CHECK(arcadeSkillBits(d) > last);
+        last = arcadeSkillBits(d);
+
+        Game g{StartMode::Hatched, "paypup"};
+        g.liveOperator().tallies.hotCabinet = arcadeRowOf("chroma");
+        enterArcadeCabinet(g, arcadeRowOf("stacker"), d);
+        CHECK(shows(g, fmt("UP TO %d MORE ON SCORE", last).c_str()));
+        CHECK(!shows(g, "HOT: WIN COMMON CACHE"));
+    }
+}
+
+// A win on the HOT cabinet pays the dial's cache once and moves the mark. A loss there, or a win
+// anywhere else, leaves both alone.
+void test_arcade_the_hot_cabinet_pays_a_cache_and_moves_on() {
+    const int stacker = arcadeRowOf("stacker");
+    const struct { ArcadeDifficulty dial; const char* id; const char* offer; const char* paid; }
+        kDials[] = {
+            {ArcadeDifficulty::Easy, "sealed_cache_common", "HOT: WIN Common Cache",
+             "+1 Common Cache"},
+            {ArcadeDifficulty::Medium, "sealed_cache_uncommon", "HOT: WIN Uncommon Cache",
+             "+1 Uncommon Cache"},
+            {ArcadeDifficulty::Hard, "sealed_cache_rare", "HOT: WIN Rare Cache",
+             "+1 Rare Cache"},
+        };
+    for (const auto& c : kDials) {
+        Game g{StartMode::Hatched, "paypup"};
+        CHECK(g.operatorRecord().tallies.hotCabinet == stacker);   // a new operator's first
+        const auto win = [&] {
+            g.startArcadeRun(stacker, c.dial);
+            CHECK(playStackerBoard(g, [&](int k) { return stackerHoldLine(g.stacker(), k); }));
+            tapB(g);
+            CHECK(g.arcadeScreen().result().won);
+        };
+        enterArcadeCabinet(g, stacker, c.dial);
+        CHECK(shows(g, c.offer));
+        g.startArcadeRun(stacker, c.dial);
+        playOutTheDrops(g);
+        CHECK(g.inventory().count(c.id) == 0);
+        CHECK(g.operatorRecord().tallies.hotCabinet == stacker);
+        CHECK(!g.arcadeScreen().result().cacheId);
+
+        win();
+        CHECK(g.inventory().count(c.id) == 1);
+        const int next = g.operatorRecord().tallies.hotCabinet;
+        CHECK(next != stacker && g.operatorRecord().tallies.cabinetOffered(next));
+        CHECK(shows(g, c.paid));
+        CHECK(shows(g, fmt("HOT NOW: %s", arcadeGames()[next].displayName).c_str()));
+
+        win();
+        CHECK(g.inventory().count(c.id) == 1);
+        CHECK(g.operatorRecord().tallies.hotCabinet == next);
+    }
+}
+
+// The mark visits every offered cabinet, never the one it leaves and never a locked one.
+void test_arcade_the_hot_mark_goes_round_the_offered_cabinets() {
+    OperatorTallies t;
+    std::set<int> visited;
+    uint32_t rng = 7;
+    for (int i = 0; i < 200; ++i) {
+        const int from = t.hotCabinet;
+        t.moveHotCabinet(lcgAdvance(rng) >> 16);
+        CHECK(t.hotCabinet != from && t.cabinetOffered(t.hotCabinet));
+        visited.insert(t.hotCabinet);
+    }
+    int rows[kArcadeMaxCabinets] = {0};
+    CHECK(static_cast<int>(visited.size()) == t.cabinetsOffered(rows));
 }
 
 // --- The two ENDLESS cabinets ----------------------------------------------
@@ -357,10 +435,10 @@ void test_arcade_endless_chroma_records_a_high_score() {
 
     // Past the line is a win, the best is uncapped, and the payout says what was banked.
     const int best = kArcadeChromaWinPasses + 2;
-    CHECK(runOf(best) == kArcadePlayBits + kArcadeScoreBits);
+    CHECK(runOf(best) == kArcadePlayBits + kArcadeScoreBitsMedium);
     CHECK(arcadeTally(g, row).wins == 1 && arcadeTally(g, row).best == best);
     CHECK(showsBig(g, "CLEARED") && shows(g, fmt("SCORE %d - NEW BEST", best).c_str()));
-    CHECK(showsBig(g, fmt("+%d BITS", kArcadePlayBits + kArcadeScoreBits).c_str()));
+    CHECK(showsBig(g, fmt("+%d BITS", kArcadePlayBits + kArcadeScoreBitsMedium).c_str()));
     g.onButton(press(Button::B));
 
     // A win short of it is measured against it.
@@ -560,7 +638,7 @@ void test_the_payout_screen_shows_the_run_that_ended() {
         CHECK(r.scoreMax == kArcadeChromaWinPasses);
         CHECK(r.newBest == (passes > best));           // matching the best is not beating it
         best = std::max(best, passes);
-        CHECK(r.bits == kArcadePlayBits + kArcadeScoreBits * passes / kArcadeChromaWinPasses);
+        CHECK(r.bits == kArcadePlayBits + kArcadeScoreBitsMedium * passes / kArcadeChromaWinPasses);
         Framebuffer fb(kActiveW, kActiveH);
         g.render(fb);
         char line[32];
@@ -640,9 +718,23 @@ void test_the_result_card_measures_a_score_against_what_is_left() {
 // The cabinet list says how often each one has been played.
 void test_the_cabinet_list_counts_your_plays() {
     Game g{StartMode::Hatched, "paypup"};
-    g.liveOperator().tallies.arcade[arcadeRowOf("stacker")].plays = 7;
+    g.liveOperator().tallies.arcade[arcadeRowOf("fragger")].plays = 7;
     enterSubmenuId(g, SubmenuId::Games);
     CHECK(shows(g, "x7") && shows(g, "NEW"));
+    CHECK(says(g, "HOT", Pal::ACCENT));               // and which one is HOT
+}
+
+// Every offered cabinet fits above the button hints, however many are unlocked.
+void test_the_cabinet_list_scrolls_to_the_last_one() {
+    Game g{StartMode::Hatched, "paypup"};
+    for (int i = 0; i < kQuoteArcadeUnlockWins; ++i) g.setQuoteTier(i, CryptogramTier::Solved);
+    enterSubmenuId(g, SubmenuId::Games);
+    const char* last = arcadeGames()[arcadeGameCount() - 1].displayName;
+    CHECK(!shows(g, last));
+    for (int i = 1; i < arcadeGameCount(); ++i) tapA(g);
+    CHECK(g.arcadeScreen().row() == arcadeGameCount() - 1);
+    CHECK(shows(g, last));
+    CHECK(!shows(g, arcadeGames()[0].displayName));
 }
 
 // A board's footer is its context's: a score at a cabinet, Fragmentation in MAINT, and Bits only

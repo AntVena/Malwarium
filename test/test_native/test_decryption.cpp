@@ -233,7 +233,7 @@ void test_decryption_arcade_pays_on_score() {
       g.onButton(press(Button::B));
       crackDecryption(g);
       CHECK(g.nav() == Game::Nav::ArcadeResult);
-      CHECK(g.operatorRecord().bits == bits + kArcadePlayBits + kArcadeScoreBits);
+      CHECK(g.operatorRecord().bits == bits + kArcadePlayBits + kArcadeScoreBitsMedium);
       CHECK(arcadeTally(g, row).wins == 1);
       // The arcade never fires the hatch's achievement: there was no egg in it.
       CHECK(!earned(g, ach::kFirstBruteForce)); }

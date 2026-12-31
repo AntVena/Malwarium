@@ -538,6 +538,7 @@ void codec(IO& io, D& d) {
         io.list(op.malbeastDefeated, u8);
     }
     if (io.since(84)) gear(op.crawlGear);
+    if (io.since(85)) io.id(op.arcadeHot.id);
 }
 
 }  // namespace

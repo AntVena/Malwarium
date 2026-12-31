@@ -192,6 +192,10 @@ struct OperatorTallies {
     bool cabinetOffered(int row) const;
     // The offered ones, in table order. Returns the count.
     int cabinetsOffered(int (&out)[kArcadeMaxCabinets]) const;
+    // The HOT cabinet, a roster index: a win there pays a cache, and moves it to another offered
+    // one. It waits until it is won, so nothing is lost by staying away.
+    int hotCabinet = 0;
+    void moveHotCabinet(uint32_t roll);
 };
 
 struct OperatorReveals {

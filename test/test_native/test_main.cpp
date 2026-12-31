@@ -210,6 +210,7 @@ int g_failures = 0;
     RUN(test_cfg_sound_and_volume_persist) \
     RUN(test_the_result_card_measures_a_score_against_what_is_left) \
     RUN(test_the_cabinet_list_counts_your_plays) \
+    RUN(test_the_cabinet_list_scrolls_to_the_last_one) \
     RUN(test_a_scan_won_by_hand_is_a_full_scan) \
     RUN(test_an_evolution_keeps_its_secret_until_the_reveal) \
     RUN(test_a_lost_pet_is_told_before_it_can_be_dismissed) \
@@ -1683,6 +1684,9 @@ int g_failures = 0;
     RUN(test_stack_overflow_fires_on_the_second_row) \
     RUN(test_arcade_tallies_persist)              \
     RUN(test_arcade_run_settles_at_the_till_and_is_dropped) \
+    RUN(test_arcade_a_harder_dial_pays_more_for_playing_well) \
+    RUN(test_arcade_the_hot_cabinet_pays_a_cache_and_moves_on) \
+    RUN(test_arcade_the_hot_mark_goes_round_the_offered_cabinets) \
     /* THE DECRYPTOGRAM: the quote board, its pool's fit, and both doors in */ \
     RUN(test_cryptogram_quotes_fit_the_panel)     \
     RUN(test_cryptogram_opens_at_least_three_letters) \

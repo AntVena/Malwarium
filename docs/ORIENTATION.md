@@ -299,6 +299,16 @@ that range **R times and sums**; a **gauntlet** accrues and pays one lump at the
 hand pays no Bits, happiness or bond and is not counted. Otherwise starting and quitting would earn
 more than any fight.
 
+**A harder dial pays more, and only for playing well.** Every run pays 32 Bits flat. The skill half
+is 32 on EASY, 48 on MEDIUM and 64 on HARD, because the win line is the same on all three: at one
+price, EASY was the right answer for everybody.
+
+**One cabinet is HOT.** Winning it pays a cache (Common on EASY, Uncommon on MEDIUM, Rare on HARD)
+and moves the mark to another cabinet. It is the arcade's answer to EXPLORE, which gives a pet left
+walking a cache every couple of minutes. The mark waits until it is won, so nobody is punished for a
+day away, and it never stays put, so the player who only knows one board has a reason to learn the
+next.
+
 ---
 
 ## Achievements

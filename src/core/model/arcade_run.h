@@ -25,7 +25,21 @@ struct ArcadeResult {
     int bits = 0;         // what the run actually paid
     // This run SET the cabinet's best.
     bool newBest = false;
+    // The HOT cabinet's prize, an item id, and the roster index it moved on to. Null when the run
+    // did not win it.
+    const char* cacheId = nullptr;
+    int nowHot = 0;
 };
+
+// The most the skill half of a run pays.
+constexpr int arcadeSkillBits(ArcadeDifficulty d) {
+    return atDifficulty(d, kArcadeScoreBitsEasy, kArcadeScoreBitsMedium, kArcadeScoreBitsHard);
+}
+
+// What a win on the HOT cabinet is worth: an item id.
+constexpr const char* arcadeHotCacheId(ArcadeDifficulty d) {
+    return atDifficulty(d, "sealed_cache_common", "sealed_cache_uncommon", "sealed_cache_rare");
+}
 
 struct ArcadeRun {
     int cabinet = 0;      // roster index of what is running
@@ -42,13 +56,14 @@ struct ArcadeRun {
     // nothing where there is none, and clamped since a score may pass its advertised max. The best
     // is not: on an endless cabinet that number IS the game.
     ArcadeResult settled(bool won, int score, int scoreMax, int best) const {
+        const int skill = arcadeSkillBits(difficulty);
         int bonus = 0;
         if (scoreMax > 0) {
-            bonus = kArcadeScoreBits * score / scoreMax;
-            if (bonus > kArcadeScoreBits) bonus = kArcadeScoreBits;
+            bonus = skill * score / scoreMax;
+            if (bonus > skill) bonus = skill;
             if (bonus < 0) bonus = 0;
         } else if (won) {
-            bonus = kArcadeScoreBits;
+            bonus = skill;
         }
         ArcadeResult r;
         r.cabinet = cabinet;

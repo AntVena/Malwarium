@@ -130,6 +130,7 @@ SaveOperator Operator::saved(const ContentRegistry& reg, uint32_t nowMs) const {
         s.arcadeWins.push_back(tallies.arcade[i].wins);
         s.arcadeBest.push_back(tallies.arcade[i].best);
     }
+    s.arcadeHot = saveId(arcadeGames()[tallies.hotCabinet].id);
     s.quoteStates.assign(tallies.quoteStates, tallies.quoteStates + kQuoteStateBytes);
 
     // AUTO writes 0, which is also what a pick with no row writes, since AUTO is the safe
@@ -280,6 +281,8 @@ OperatorTallies loadedTallies(const SaveOperator& s) {
         t.arcade[row].wins = i < s.arcadeWins.size() ? s.arcadeWins[i] : 0;
         t.arcade[row].best = i < s.arcadeBest.size() ? s.arcadeBest[i] : 0;
     }
+    const int hot = arcadeGameIndexById(s.arcadeHot.id);
+    if (hot >= 0) t.hotCabinet = hot;
     loadBits(t.quoteStates, s.quoteStates);
     return t;
 }

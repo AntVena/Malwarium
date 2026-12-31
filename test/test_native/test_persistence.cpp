@@ -888,6 +888,7 @@ void test_every_operator_field_is_saved() {
          [](Operator& o, R) { o.tallies.arcade[1].plays = 3; }},
         {"arcade best", [](Operator& o, R) { o.tallies.arcade[1].best = 55; },
          [](Operator& o, R) { o.tallies.arcade[1].plays = 3; }},
+        {"hot cabinet", [](Operator& o, R) { o.tallies.hotCabinet = 2; }},
         {"quotes", [](Operator& o, R) { o.tallies.quoteStates[0] = 0x0C; }},
         {"background", [](Operator& o, R) { o.backgroundPick = kBackgrounds[1].scene; }},
         {"auto-progress", [](Operator& o, R) { o.autoProgress = false; }},

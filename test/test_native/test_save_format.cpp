@@ -114,6 +114,7 @@ private:
             *v = ids();
         o.rigLevelsExt = {u16(), u16()};
         o.flagLocks = {{0x0E0000000004ull, u32()}, {0x0F0000000005ull, u32()}};
+        std::strcpy(o.arcadeHot.id, "hot");
         // Off no counter, so every byte an earlier version wrote stays the one pinned below.
         o.crawlGear.autoRestart = 0x61;
         o.crawlGear.startKind = 0x62;
@@ -207,6 +208,7 @@ constexpr VersionBytes kVersions[] = {
     {82, 2261, 0x39152421u},
     {83, 2275, 0xc62e5ef3u},
     {84, 2326, 0xa30639e1u},
+    {85, 2350, 0x42a0397cu},
 };
 
 size_t endOf(uint16_t version) {
