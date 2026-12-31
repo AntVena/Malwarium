@@ -66,6 +66,9 @@ public:
     void step(const HabitatBeat& beat, const HomeHost& host);
     // Start a gesture over the pet, `beat` heartbeats in; None stops the one playing.
     void emote(Emote e, int beat = 0) { emote_ = e; emoteBeat_ = beat; }
+    // The pet's line does its own trick now, asked rather than when it next would. False when it is
+    // in the middle of one.
+    bool perform(const HabitatBeat& beat);
     Emote playingEmote() const { return emote_; }
     int emoteBeat() const { return emoteBeat_; }
     // Queue a gesture for when the habitat is next on screen, after any ahead of it. One

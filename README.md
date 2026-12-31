@@ -401,6 +401,9 @@ around it, **B** opens the focused slot, and **C** backs out. Leave it alone for
 seconds and it tucks itself away again. A brand-new device reminds you with
 **PRESS A FOR MENU** until you've done it once.
 
+**B** on the main screen pets your pet. It answers with a heart, or tells you what is wrong. Raise
+its **Bond** (STAT's second page) to +25% and it does its family's trick when you ask.
+
 ### Keeping it alive
 Your creature has three needs, all shown on **STAT**. For each one, a different menu
 holds the fix:

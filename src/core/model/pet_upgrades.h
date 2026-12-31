@@ -63,6 +63,12 @@ inline int bondTotalBp(const PetUpgrades& u) {
     return total;
 }
 
+// At this much Bond a pet does its line's resting trick when asked (Game::petIt), and not only when
+// it feels like it.
+inline constexpr int kBondTrickBp = 2500;
+
+inline bool bondEarnsTricks(const PetUpgrades& u) { return bondTotalBp(u) >= kBondTrickBp; }
+
 // To each combat stat.
 inline constexpr int kFavouriteFoodStatBonus = 3;
 

@@ -3,6 +3,7 @@
 #include "test_gates.h"
 
 #include "core/app/game/home_habitat.h"
+#include "core/content/creatures/creature_lines.h"
 
 namespace {
 
@@ -129,4 +130,54 @@ void test_a_gesture_finds_room_beside_the_pet() {
 
     CHECK(emoteBeats(Emote::None) == 0 && inkOf(Emote::None, 0, open).px == 0);
     CHECK(inkOf(Emote::Exclaim, emoteBeats(Emote::Exclaim), open).px == 0);
+}
+
+// --- Gate: a hand on the pet is answered with how it is, the worst first, and pays nothing ---
+void test_a_hand_on_the_pet_is_answered_with_how_it_is() {
+    const auto answer = [](auto&& set) {
+        Game g{StartMode::Hatched, "paypup"};
+        g.tick(kHeartbeatMs);
+        g.model().setHappiness(80);
+        set(g);
+        const int happy = g.model().happiness();
+        const int bits = g.operatorRecord().bits;
+        g.onButton(press(Button::B));
+        CHECK(g.nav() == Game::Nav::Idle);
+        CHECK(g.model().happiness() == happy && g.operatorRecord().bits == bits);
+        CHECK(bondTotalBp(g.petRecord().upgrades) == 0);
+        return g.home().playingEmote();
+    };
+    CHECK(answer([](Game&) {}) == Emote::Love);
+    CHECK(answer([](Game& g) { g.model().setHappiness(kHappyCriticalMax); }) == Emote::Cross);
+    CHECK(answer([](Game& g) { g.model().setHunger(1); }) == Emote::Question);
+    CHECK(answer([](Game& g) {
+              g.model().setHunger(1);
+              g.model().setFragmentation(100);
+          }) == Emote::Sweat);
+}
+
+// --- Gate: with the Bond for it, every line does its own trick when asked, and a stranger's does
+// not ---
+void test_a_bonded_pet_does_its_trick_when_asked() {
+    const auto performs = [](const Game& g) {
+        const HomeHabitat& h = g.home();
+        return h.fork().stage() != ForkStage::Rest ||
+               h.disguise().stage() != DisguiseStage::Rest ||
+               h.harvest().stage() != HarvestStage::Rest || h.feeding().active() ||
+               h.mimic().active();
+    };
+    for (int i = 0; i < kCreatureLineCount; ++i) {
+        for (const bool bonded : {false, true}) {
+            Game g{StartMode::Hatched, kCreatureLines[i].rows[0].id};
+            if (g.petRecord().inEggPhase()) g.wearCreature(kCreatureLines[i].rows[1].id);
+            addBond(g.livePet().upgrades, BondSource::Food, bonded ? kBondTrickBp : 0);
+            uint32_t t = kHeartbeatMs;
+            g.tick(t);
+            CHECK(!performs(g));
+            g.onButton(press(Button::B));
+            g.tick(t += kHeartbeatMs);
+            CHECK(performs(g) == bonded);
+            CHECK((g.home().playingEmote() == Emote::Love) == !bonded);
+        }
+    }
 }

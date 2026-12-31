@@ -74,6 +74,7 @@ void Game::onButton(const ButtonEvent& ev) {
 void Game::onIdle(const ButtonEvent& ev) {
     if (ev.button == Button::B && hatchRevealReady()) openHatchReveal();
     else if (ev.button == Button::B && yubiWouldSave()) feedYubiToSave();
+    else if (ev.button == Button::B) petIt();
     else if (ev.button == Button::A) summonCursor(0);
     else if (ev.button == Button::C) summonCursor(kCarouselSlots - 1);
 }

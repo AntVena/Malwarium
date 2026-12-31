@@ -27,6 +27,9 @@ public:
         if (++beat_ >= kCycleBeats) beat_ = 0;
     }
 
+    // On the next step, without waiting out the rest. Nothing while it is already on.
+    void start() { if (stage() == HarvestStage::Rest) beat_ = kStreamFrom - 1; }
+
     HarvestStage stage() const {
         if (beat_ < kStreamFrom) return HarvestStage::Rest;
         if (beat_ < kHoldFrom) return HarvestStage::Stream;

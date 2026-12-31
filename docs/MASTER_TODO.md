@@ -60,6 +60,11 @@ for that zone. Borrowing the unlocking area's is not the answer: that area is no
 `EndlessZoneDef` (`content/areas/endless_zone.h`) gains the two `AreaStorefrontDef`s; `game_shop.cpp`
 and `Game::warpDestinations` ask the zone. | M | Needs names, stock and prices for four storefronts. |
 
+**A mode where Health does not come back.** Wanted, with nothing about it decided: how it plays, what
+it gives the pet that walking cannot, and whether it earns a place beside two endless zones already.
+Picking a buff after each floor, as in other games of this kind, is not wanted. | A design pass with
+the owner. | L | Explore it together before any code. |
+
 ### 1h. PvP and the handshake CTF
 
 - **One home for LINK.** Its mode is in CFG > RADIO, challenges are on the Hacker face's LINK, and the

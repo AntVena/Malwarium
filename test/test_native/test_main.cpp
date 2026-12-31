@@ -655,6 +655,8 @@ int g_failures = 0;
     RUN(test_fight_status_glyphs_animate_by_sheet) \
     RUN(test_cued_gestures_wait_for_the_habitat) \
     RUN(test_a_happier_pet_gestures_more_often) \
+    RUN(test_a_hand_on_the_pet_is_answered_with_how_it_is) \
+    RUN(test_a_bonded_pet_does_its_trick_when_asked) \
     RUN(test_a_gesture_finds_room_beside_the_pet) \
     RUN(test_camo_ramp_is_a_value_scale)          \
     RUN(test_camo_rich_palette_is_mostly_the_real_thing) \

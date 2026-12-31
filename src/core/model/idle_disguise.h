@@ -33,6 +33,9 @@ public:
         if (++beat_ >= kCycleBeats) { beat_ = 0; ++slot_; }
     }
 
+    // On the next step, without waiting out the rest. Nothing while it is already on.
+    void start() { if (stage() == DisguiseStage::Rest) beat_ = kGlitchInFrom - 1; }
+
     DisguiseStage stage() const {
         if (beat_ < kGlitchInFrom) return DisguiseStage::Rest;
         if (beat_ < kHiddenFrom) return DisguiseStage::GlitchIn;

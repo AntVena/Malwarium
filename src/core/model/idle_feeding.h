@@ -86,6 +86,9 @@ public:
         }
     }
 
+    // On the next step, without waiting out the rest. Nothing while it is already on.
+    void start() { if (!active()) beat_ = kIdleFeedRestBeats; }
+
     FeedStage stage() const { return stage_; }
     bool feeding() const { return stage_ == FeedStage::Feed; }
     bool active() const { return stage_ != FeedStage::Rest; }

@@ -28,7 +28,10 @@ int Game::earnFightBits(int bits) {
 
 void Game::gainBond(BondSource s, int bp) {
     const int before = bondTotalBp(player_.pet.upgrades);
+    const bool knew = bondEarnsTricks(player_.pet.upgrades);
     addBond(player_.pet.upgrades, s, bp);
+    if (!knew && bondEarnsTricks(player_.pet.upgrades))
+        log_.push(LogEventType::ItemGained, "DOES TRICKS NOW");
     if (bondTotalBp(player_.pet.upgrades) > before) cueEmote(Emote::Love);
 }
 

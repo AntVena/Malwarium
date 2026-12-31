@@ -26,6 +26,9 @@ public:
         if (beat_ == kWipeInFrom) ++slot_;
     }
 
+    // On the next step, without waiting out the rest. Nothing while it is already on.
+    void start() { if (!active()) beat_ = kWipeInFrom - 1; }
+
     MimicStage stage() const {
         if (beat_ < kWipeInFrom) return MimicStage::Rest;
         if (beat_ < kHoldFrom) return MimicStage::WipeIn;

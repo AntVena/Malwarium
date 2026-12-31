@@ -932,6 +932,9 @@ private:
     void drawHomeFlagBanner(Framebuffer& fb) const;
     void drawHabitatCarousel(Framebuffer& fb, int cursor) const;
     HabitatBeat habitatBeat() const;
+    // B on the home screen: a hand on the pet. It answers with how it is, and pays nothing.
+    void petIt();
+    Emote answerToAHand() const;
     bool petReplicates() const;
     // Say that a background has just been come into, after the state that grants it has moved.
     void announceBackground(SceneId s);

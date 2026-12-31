@@ -21,8 +21,9 @@ namespace {
 // The BOND page's grid. Three source rows under the total, each a name line, a bar
 // and the action that fills it.
 constexpr int kBondTotalY = 28;
-constexpr int kBondRowTop = 68;
-constexpr int kBondRowPitch = 44;
+constexpr int kBondHandY = kBondTotalY + 32;
+constexpr int kBondRowTop = 78;
+constexpr int kBondRowPitch = 42;
 constexpr int kBondBarDy = 12;
 constexpr int kBondBarH = 10;
 constexpr int kBondHowDy = 27;
@@ -68,6 +69,11 @@ void drawBondScreen(Framebuffer& fb, const PetUpgrades& upgrades, StatPager page
     drawText(fb, kMargin, kBondTotalY + 4, "XP BONUS", palColor(Pal::INK_DIM));
     drawTextRight(fb, kBondTotalY, total, palColor(Pal::ACCENT), 2);
     drawText(fb, kMargin, kBondTotalY + 20, "ON EVERY XP AWARD", palColor(Pal::INK_DIM));
+    const bool tricks = bondEarnsTricks(upgrades);
+    char hand[32];
+    if (tricks) std::snprintf(hand, sizeof(hand), "B AT HOME: DOES ITS TRICK");
+    else std::snprintf(hand, sizeof(hand), "B AT HOME: TRICK AT +%d%%", kBondTrickBp / 100);
+    drawText(fb, kMargin, kBondHandY, hand, palColor(tricks ? Pal::ACCENT : Pal::INK_DIM));
 
     struct Source { BondSource src; const char* name; const char* how; };
     static const Source kRows[kBondSources] = {

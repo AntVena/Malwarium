@@ -43,6 +43,22 @@ void HomeHabitat::cue(Emote e) {
     cued_[cuedCount_++] = e;
 }
 
+bool HomeHabitat::perform(const HabitatBeat& beat) {
+    if (fork_.stage() != ForkStage::Rest || disguise_.stage() != DisguiseStage::Rest ||
+        harvest_.stage() != HarvestStage::Rest || feeding_.active() || lure_.active() ||
+        vanish_.active() || mimic_.active() || camo_.level() > 0)
+        return false;
+    switch (beat.trick) {
+        case RestingTrick::Disguise:   disguise_.start(); return true;
+        case RestingTrick::Harvest:    harvest_.start(); return true;
+        case RestingTrick::Skim:       feeding_.start(); return true;
+        case RestingTrick::Shapeshift: mimic_.start(); return true;
+        case RestingTrick::None:       break;
+    }
+    if (beat.replicates) fork_.start();
+    return beat.replicates;
+}
+
 // The mail a skimming line chases and the bait it sets take turns: each runs only while the other
 // rests.
 void HomeHabitat::stepSkim(const HabitatBeat& beat) {

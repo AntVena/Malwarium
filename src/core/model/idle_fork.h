@@ -30,6 +30,9 @@ public:
         if (++beat_ >= kCycleBeats) beat_ = 0;
     }
 
+    // On the next step, without waiting out the rest. Nothing while it is already on.
+    void start() { if (stage() == ForkStage::Rest) beat_ = kSpawnFrom - 1; }
+
     ForkStage stage() const {
         if (beat_ < kSpawnFrom) return ForkStage::Rest;
         if (beat_ < kLookFrom) return ForkStage::Spawn;

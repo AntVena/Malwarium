@@ -246,6 +246,11 @@ it. Bond never resets: evolution keeps it and the ARCH rack freezes it with the 
 (`core/model/pet_upgrades.h`). STAT's BOND page, second after VITALS, shows the total and a bar
 per source.
 
+**B on the home screen is a hand on the pet**, and the pet answers with how it is: a heart, or what
+is wrong. At +25% Bond it does its line's trick when asked (`Game::petIt`), so raising one well buys
+something you can see and not only faster XP. Petting itself pays nothing, not even Happiness: a
+reward for a free press would turn it into a chore.
+
 **Each stage lasts longer than the one before it**, and asks for the same care throughout: egg →
 Process under an hour, Process → Script 16h, Script → Daemon 32h (`kEvolve*Ms`). So a clean raise
 reaches the final form in about 48 hours. Each stage also **unlocks combat move slots**, which is

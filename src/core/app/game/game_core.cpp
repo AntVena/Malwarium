@@ -139,6 +139,28 @@ HabitatBeat Game::habitatBeat() const {
     return habitat;
 }
 
+// What is wrong first, so a hand on the pet is also a way to ask it. Only what is critical: a pet
+// is a little fragmented or peckish most of the day, and would never be glad of the company.
+Emote Game::answerToAHand() const {
+    if (player_.pet.inEggPhase()) return Emote::Exclaim;
+    const PetModel& m = player_.pet.model;
+    if (m.fragZone() == Zone::Critical) return Emote::Sweat;
+    if (m.isHungry()) return Emote::Question;
+    if (m.happyZone() == Zone::Critical) return Emote::Cross;
+    return Emote::Love;
+}
+
+void Game::petIt() {
+    if (!player_.pet.creature) return;
+    const Emote answer = answerToAHand();
+    if (home_.playingEmote() == answer) return;   // pressed again, it finishes the one it is on
+    if (answer == Emote::Love && bondEarnsTricks(player_.pet.upgrades) &&
+        home_.perform(habitatBeat()))
+        return;
+    home_.emote(answer);
+    dirty_ = true;
+}
+
 void Game::stepScreenBeat() {
     if (const auto beat = screenRow(nav_).beat) beat(*this);
 }
