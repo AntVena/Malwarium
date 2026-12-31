@@ -285,7 +285,7 @@ void test_stat_index_counts_what_the_pages_show() {
     }
     CHECK(rungs == std::atoi(std::strchr(after[0].value, '/') + 1));
 
-    // MOVES and MODS add up to the page's own count.
+    // MOVES and MODS add up to the page's own count, and LINE names its trick.
     ModPool spares;
     for (const ModDef* m : reg().allMods())
         for (int slot = 1; slot < kModSlots; ++slot)
@@ -294,7 +294,8 @@ void test_stat_index_counts_what_the_pages_show() {
                 r.pet.mods.install(slot, m->id, spares);
             }
     const std::vector<StatIndexRow> kit = r.index(kStatLoadoutPage);
-    CHECK(kit.size() == 3 && kit[1].anchor == 0 && kit[2].anchor > 0);
+    CHECK(kit.size() == 4 && kit[1].anchor == 0 && kit[2].anchor > 0);
+    CHECK(kit[3].anchor > kit[2].anchor && kit[3].value[0]);
     CHECK(held(kit[0]) == held(kit[1]) + held(kit[2]));
     CHECK(held(kit[1]) == r.pet.moves.equippedCount(MoveLoadout::slotsForStage(Stage::Process)));
     CHECK(held(kit[2]) == r.pet.mods.equippedCount() && held(kit[1]) != held(kit[2]));

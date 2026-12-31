@@ -60,6 +60,10 @@ struct CombatFrame {
     // Whose exchange the last one was, and who took it.
     StageSeat actor() const { return lastByLocal ? StageSeat::Local : StageSeat::Rival; }
     StageSeat target() const { return lastByLocal ? StageSeat::Rival : StageSeat::Local; }
+    // What the last exchange dealt this seat: a collected ransom is the one that costs both.
+    int damageTo(StageSeat seat) const {
+        return seat == target() ? combat.lastDamage() : combat.lastCollection().cost;
+    }
 };
 
 CombatFrame combatFrame(const Combat& combat, const CombatView& v);

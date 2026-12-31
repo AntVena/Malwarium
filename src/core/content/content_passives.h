@@ -6,21 +6,27 @@ namespace mal {
 
 // --- Ransomware: Ransom Note --------------------------------------------------
 // A roll at the start of each of the ransomer's turns ARMS a window, which stays open until a hit
-// lands in it. That hit's DAMAGE is banked instead of landing (its riders land as usual), and
-// kRansomHoldTurns of the ransomer's own turns later the whole pool lands in one blow.
+// lands in it. That hit is held at full strength, before any armour (its riders land as usual), and
+// kRansomHoldTurns of the ransomer's own turns later BOTH sides take the whole pool, each through
+// the DEF it has by then. So the wait is the pet's to harden in, and that is what it earns.
+// Braces do not count: nobody is swinging. While one ransom is held the passive arms no other, but
+// a Cipher brace still does, onto the same clock.
 // The window is decided up front and not per hit, so a linked duel's two devices agree whatever the
 // speeds.
-// Because it waits, this is very nearly the share of hits that get held. It can be generous: the
-// pool is a DEFERRAL, and total damage is unchanged unless the fight ends first.
 // Every ...ByStage array here is Boot, Process, Script, Daemon; an egg cannot fight.
-constexpr int kRansomArmPctByStage[4] = {0, 40, 55, 70};
+constexpr int kRansomArmPctByStage[4] = {0, 35, 45, 50};
 constexpr int kRansomHoldTurns = 3;   // also sizes the combat screen's blip row
 
 // WORKED UP: while a pool is held, each brace turns this % of it into Power and each landed attack
-// turns this % into DEF rating. Read off it, never spent: the bill still lands whole. Process is
-// faint because its first area's apex is meant to stop a hatchling.
-constexpr int kRansomBracePowerPctByStage[4] = {0, 20, 300, 300};
-constexpr int kRansomStrikeDefensePctByStage[4] = {0, 10, 50, 50};
+// turns this % into DEF rating. Read off it, never spent. The Power is toughness too: a Cipher brace
+// is measured by it (bracedBy, combat.cpp). The DEF is faint at Process, because the first area's apex
+// is meant to stop a hatchling.
+constexpr int kRansomBracePowerPctByStage[4] = {0, 40, 100, 100};
+constexpr int kRansomStrikeDefensePctByStage[4] = {0, 10, 40, 30};
+
+// How full the Cipher wall has to be, against the cap of the brace that built it, to seize the move
+// that hits it. Half, so the cap can leave a long fight room to harden in.
+constexpr int kRansomSeizeWallPct = 50;
 
 // THE GRUDGE: Extortion Ledger's power bonus, scaled by the pool against the STAGE body (a levelled
 // maxHealth would make a Health-steered pet worse at its own line). A modest scale on a bonus that

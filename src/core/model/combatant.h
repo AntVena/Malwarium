@@ -51,12 +51,20 @@ inline CrewExploit crewExploit(const CrewDef* c) {
     return {c->exploit.name, c->exploit.kind, c->exploit.magnitude};
 }
 
-// A move the Ransomware line holds hostage. With the Cipher stack FULL, the next brace SEIZES the
-// attack that hits it, and the pet swings that move from the brace's own slot until the ransom
+// A Cipher brace still up, waiting to harden: at its caster's next turn whatever no hit has used
+// becomes DEF for the rest of the fight (Combat::hardenBrace).
+struct HardeningBrace {
+    int amount = 0;   // of `Combatant::guard`, the part a Cipher row put there
+    int cap = 0;
+    int slot = -1;    // the row's own, for the seizure a high wall arms; -1 when it was hijacked
+};
+
+// A move the Ransomware line holds hostage. With the Cipher wall high enough
+// (kRansomSeizeWallPct) the pet SEIZES the next attack that hits it, and swings that move from the brace's own slot until the ransom
 // comes due. It sits in `Combatant::moves`, so nothing that reads a kit has to know what a seizure
 // is. Its chain step is parked: a payload is seized, not the toolkit around it.
 struct RansomSeizure {
-    bool armed = false;                   // the Cipher stack is full; the next attack is taken
+    bool armed = false;                   // the wall is up; the next attack is taken
     int slot = -1;                        // which of the pet's own slots is occupied
     const MoveDef* heldMove = nullptr;    // ...and what is waiting to come back to it
     const MoveDef* heldFollow = nullptr;
@@ -175,7 +183,7 @@ struct Combatant {
     int dotTurnsLeft = 0;
 
     int stackPowerBonus = 0;    // banked by Lockout-track hits, into the attack mult
-    int stackDefenseBonus = 0;  // banked by Cipher-track casts, into the DEF rating
+    int stackDefenseBonus = 0;  // hardened from Cipher braces, into the DEF rating
     // What the next exchange uses: what a siphon or a rot left, and what the stack has banked.
     int livePower() const { return powerMultPct + stackPowerBonus; }
     int liveDefense() const { return defense + stackDefenseBonus; }
@@ -207,9 +215,10 @@ struct Combatant {
 
     // --- Ransom Note, on the ransomer (content_passives.h) ---
     int ransomPool = 0;
-    int ransomTurnsLeft = 0;    // of THIS side's turns, until the pool lands whole
+    int ransomTurnsLeft = 0;    // of THIS side's turns, until it is collected
     bool ransomArmed = false;   // re-rolled at each of its turns; while up, a hit is held
     RansomSeizure ransomSeizure;
+    HardeningBrace hardening;
 
     // Armed Trojan traps. An incoming attack triggers the top one, and each raises the hijack
     // chance (execOverrideChance).

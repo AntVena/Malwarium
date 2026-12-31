@@ -226,7 +226,7 @@ void test_mutation_engine_counts_effects_not_moves() {
           &MoveDef::stealPowerPct, &MoveDef::stealDefensePct, &MoveDef::stealSpeedPct,
           &MoveDef::stealCurrentHpPct, &MoveDef::stealMaxHpPct, &MoveDef::shieldPool,
           &MoveDef::trapArm, &MoveDef::replicaSpawnPct, &MoveDef::stackPowerPct,
-          &MoveDef::stackDefensePct, &MoveDef::speedRefundPct, &MoveDef::poolRetaliateDot})
+          &MoveDef::hardenCap, &MoveDef::speedRefundPct, &MoveDef::poolRetaliateDot})
         adds(rider, 1);
 
     const uint32_t mask = moveEffectMask(loaded);

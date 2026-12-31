@@ -46,6 +46,12 @@ struct Seizure {
     bool onPlayer = false;   // whose pet seized (Combat's slot, not the seat)
 };
 
+// A ransom collected on the last turn: both sides paid, and the popup only has the last damage.
+struct Collection {
+    bool happened = false;
+    int cost = 0;   // what the ransomer took itself
+};
+
 // The slot and not the seat: in PvP each device is the Player of its own Combat.
 enum class Side : uint8_t { Player, Enemy };
 constexpr Side opposite(Side s) { return s == Side::Player ? Side::Enemy : Side::Player; }
@@ -118,7 +124,7 @@ public:
     // or a still bar under a number reads as a stuck gauge.
     bool lastRansomed() const { return lastKind_ == TurnKind::RansomedStrike; }
     // One fighter SWINGING AT THE OTHER, landed or absorbed. Not lastDamage(): a shielded swing
-    // deals 0 and is an attack, and a ransom bill deals plenty and is not.
+    // deals 0 and is an attack, and a rot deals plenty and is not.
     bool lastWasStrike() const {
         return lastKind_ == TurnKind::Strike || lastKind_ == TurnKind::RansomedStrike;
     }
@@ -131,6 +137,7 @@ public:
     int strikeCount() const { return strikeCount_; }
     const WormKill& lastWormKill() const { return lastWormKill_; }
     const Seizure& lastSeizure() const { return lastSeizure_; }
+    const Collection& lastCollection() const { return lastCollection_; }
     // Turns running by the same actor. For pacing only (Fight::beatsForTurn): the steal combo
     // counts its own (Combatant::phishStreak).
     int streakCount() const { return streakCount_; }
@@ -156,7 +163,8 @@ private:
     };
     bool payTurnStartDebts(Combatant& actor, Side side);
     void healAtTurnStart(Combatant& actor);
-    bool settleRansom(Combatant& actor, Side side);
+    void hardenBrace(Combatant& actor, Combatant& target);
+    bool settleRansom(Combatant& actor, Combatant& target, Side side);
     bool spendStun(Combatant& actor, Side side);
     TurnCast pickCast(Combatant& actor, Side side);
     bool hijackCast(Combatant& actor, Combatant& target, const TurnCast& cast, Side side);
@@ -172,6 +180,9 @@ private:
 
     // `moveIdx` is the actor's slot for `mv`, or -1.
     //
+    // Plain is a turn with no swing: a defend, an item, a crew Exploit, a rot come due.
+    enum class TurnKind : uint8_t { Plain, WindUp, Stunned, Strike, RansomedStrike };
+
     // THE PURE RIDER RULE, which the LOADOUT screen states: a cast that deals no damage lands its
     // effect whatever the enemy stands behind. Every defence asks for some damage before it acts,
     // and a new one has to ask too.
@@ -187,7 +198,9 @@ private:
     int capAndSplit(Combatant& actor, Combatant& target, int dmg, int moveIdx);
     int soakShieldPool(Combatant& actor, Combatant& target, int dmg);
     int springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int baseDmg);
-    int bankRansomAndSeize(Combatant& target, const MoveDef& mv, int dmg);
+    bool holdForRansom(Combatant& target, int dmg);
+    void seizeMove(Combatant& target, const MoveDef& mv);
+    int collectRansom(Combatant& actor, Combatant& target, int pct);
     // After the hit is spent, since Tripwire reads what it left.
     void applyRetaliation(Combatant& actor, Combatant& target, int dmg, int wallAbsorbed);
     struct SwingResult {
@@ -197,6 +210,8 @@ private:
     void payCaster(Combatant& actor, Combatant& target, const MoveDef& mv,
                    const SwingResult& swing);
     void applyDeathBlast(Combatant& actor, Combatant& target);
+    void closeSwing(Combatant& actor, Combatant& target, const MoveDef& mv, int dmg, Side side,
+                    TurnKind kind);
     void applyOnHitRiders(Combatant& target, const MoveDef& mv);
 
     // What payCaster pays.
@@ -219,7 +234,6 @@ private:
     void applyDefend(Combatant& actor, Combatant& target, const MoveDef& mv, int moveIdx,
                      Side side);
     void brace(Combatant& actor, Combatant& target, const MoveDef& mv);
-    void raiseCipherWall(Combatant& actor, Combatant& target, const MoveDef& mv, int moveIdx);
     void layTrojanTrap(Combatant& actor, const MoveDef& mv);
     void workUp(Combatant& actor);
 
@@ -230,8 +244,6 @@ private:
     void syncWormSpeed();   // at every scheduling point, so a change of speed is matched at once
     void rollWormSpawn(Combatant& actor, const MoveDef& mv);
     bool pickNextActor();   // true: the player acts next
-    // Plain is a turn with no swing: a defend, an item, a crew Exploit, a bill or a rot come due.
-    enum class TurnKind : uint8_t { Plain, WindUp, Stunned, Strike, RansomedStrike };
     void setLast(const char* name, int dmg, Side side, TurnKind kind);
     void settleOpening();
     void readRivalMods();
@@ -273,6 +285,7 @@ private:
     int strikeCount_ = 0;
     WormKill lastWormKill_;
     Seizure lastSeizure_;
+    Collection lastCollection_;
 };
 
 } // namespace mal

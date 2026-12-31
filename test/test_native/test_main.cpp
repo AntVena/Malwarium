@@ -304,7 +304,6 @@ int g_failures = 0;
     RUN(test_ransom_seizes_the_attack_that_hits_a_full_wall) \
     RUN(test_ransom_pool_works_the_pet_up) \
     RUN(test_cipher_cast_arms_the_ransom) \
-    RUN(test_cipher_brace_demands_the_pool) \
     RUN(test_obfuscation_pool_salts_whoever_reads_it) \
     RUN(test_combat_override_breaks_rule)   \
     RUN(test_combat_override_item_use)      \
@@ -799,6 +798,7 @@ int g_failures = 0;
     RUN(test_fight_fled_says_so) \
     RUN(test_fight_failed_run_says_so) \
     RUN(test_fight_held_hit_reads_as_held) \
+    RUN(test_fight_collected_ransom_costs_both_on_screen) \
     RUN(test_fight_shield_shows_the_frenzy) \
     RUN(test_fight_vs_page_cells_say_what_they_mean) \
     RUN(test_fight_vs_page_rows_whoever_is_armed) \
@@ -1035,6 +1035,8 @@ int g_failures = 0;
     RUN(test_steal_guard_cuts_every_steal) \
     RUN(test_a_takedown_undoes_what_was_built) \
     RUN(test_a_replay_casts_their_last_move) \
+    RUN(test_an_unused_cipher_brace_hardens) \
+    RUN(test_a_collected_ransom_costs_both_sides) \
     RUN(test_a_full_wall_arms_one_seizure) \
     RUN(test_a_seizure_takes_the_payload_and_starts_the_clock) \
     RUN(test_a_seized_cast_starts_no_chain) \

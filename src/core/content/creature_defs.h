@@ -141,6 +141,10 @@ struct CreatureLine {
     // it off, like the CHROMATOPHORE cabinet choosing its subject.
     bool wearsBorrowedColours = false;
     RestingTrick restingTrick = RestingTrick::None;
+    // Its fighting trick, for the LOADOUT page: the passive is not a move or a mod, so no row of
+    // either says it.
+    const char* traitName = nullptr;
+    const char* traitText = nullptr;
 };
 
 // Which minigame an egg line hatches through (Game::startHatchGame).

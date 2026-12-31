@@ -954,8 +954,9 @@ void test_tourney_scout_of_the_own_row_is_the_own_pet() {
     CHECK(g.arenaScreen().scouted().spec.level == 7);
     CHECK(std::strcmp(g.arenaScreen().scouted().spec.creatureId, "bruinforce") == 0);
     const auto rows = g.arenaScreen().scoutRows(g);
-    const auto own = buildLoadoutRows(g.content(), g.petRecord().moves, g.petRecord().mods,
-                                      g.petRecord().creature->stage);
+    auto own = buildLoadoutRows(g.content(), g.petRecord().moves, g.petRecord().mods,
+                                g.petRecord().creature->stage);
+    addLineTrait(own, g.petRecord().creature->line);
     CHECK(!own.empty() && rows.size() == own.size() + 1 + kLevelStatCount);   // no crew
     for (size_t i = 0; i < own.size() && i < rows.size(); ++i)
         CHECK(std::strcmp(rows[i].label, own[i].label) == 0);

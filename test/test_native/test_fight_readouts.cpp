@@ -141,6 +141,20 @@ void test_fight_held_hit_reads_as_held() {
     CHECK(!finds(fb, fmt("-%d", c.lastDamage()).c_str(), palColor(Pal::HOT)));
 }
 
+// --- Gate: a collected ransom floats what it cost over both pets ---
+void test_fight_collected_ransom_costs_both_on_screen() {
+    Bout b;
+    b.player.maxHealth = b.enemy.maxHealth = 400;
+    b.player.stackDefenseBonus = 100;
+    b.player.ransomPool = 80;
+    b.player.ransomTurnsLeft = 1;
+    Combat c = b.fight();
+    CHECK(stepUntil(c, [](const Combat& f) { return f.lastCollection().happened; }));
+    const Framebuffer fb = b.draw(c);
+    CHECK(c.lastDamage() == 120 && c.lastCollection().cost == 40);
+    CHECK(finds(fb, "-120", palColor(Pal::HOT)) && finds(fb, "-40", palColor(Pal::HOT)));
+}
+
 // --- Gate: a wall being spent shows how far the pet leans into it ---
 void test_fight_shield_shows_the_frenzy() {
     const auto ribs = [](int pool, int peak) {

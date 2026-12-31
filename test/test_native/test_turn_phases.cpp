@@ -19,11 +19,10 @@ MoveDef defend(int power) {
     return m;
 }
 
-// A Defend row of the Cipher track: `gain` a cast up to `cap`.
-MoveDef cipher(int gain, int cap) {
-    MoveDef m = kIdle;
-    m.stackDefensePct = gain;
-    m.stackDefenseCap = cap;
+// A Defend row of the Cipher track: a brace that hardens up to `cap`.
+MoveDef cipher(int brace, int cap) {
+    MoveDef m = defend(brace);
+    m.hardenCap = cap;
     return m;
 }
 
@@ -107,18 +106,92 @@ void test_a_defend_lays_down_what_it_says() {
     }).player().wormReplicaCount == 1);
 }
 
+// What no hit has used of a Cipher brace becomes DEF at its caster's next turn. It is as thick
+// as its caster's POWER, so a held ransom thickens it. A plain brace goes by Defense and never does.
+void test_an_unused_cipher_brace_hardens() {
+    const MoveDef row = cipher(10, 100);
+    CHECK(swing(row).player().stackDefenseBonus == 0 && swing(row).player().guard == 10);
+    CHECK(swing(row, nullptr, 2).player().stackDefenseBonus == 10);
+    const Setup mean = [](Combatant& a, Combatant&) { a.powerMultPct = 300; };
+    CHECK(swing(row, mean, 2).player().stackDefenseBonus == 30);
+    CHECK(swing(defend(10), mean).player().guard == 10);
+    CHECK(swing(row, [](Combatant& a, Combatant&) { a.defenseMultPct = 300; }).player().guard == 10);
+    CHECK(swing(row, [](Combatant& a, Combatant&) {
+        a.stage = Stage::Daemon;
+        a.ransomPool = 100;
+        a.ransomTurnsLeft = 9;
+    }).player().guard == 10 * (100 + kRansomBracePowerPctByStage[3]) / 100);
+    const Combat braced = swing(row, [](Combatant& a, Combatant&) { a.guard = 30; }, 2);
+    CHECK(braced.player().stackDefenseBonus == 10 && braced.player().guard == 40);
+    // A brace a hit has eaten into hardens by what is left of it.
+    const auto eaten = [&](int hit) {
+        static MoveDef blow;
+        blow = attack(hit);
+        Combat c;
+        c.begin(fighter(row, 10), fighter(blow, 10), {Combat::Stakes::Safe, 5});
+        while (!c.playerTurnNext()) c.step();
+        for (int mine = 0; mine < 2; c.step()) mine += c.playerTurnNext();
+        return c.player().stackDefenseBonus;
+    };
+    CHECK(eaten(50) == 0);
+}
+
+// Collecting: both sides take the pool through the DEF they have by then. The rival pays first, and
+// a brace answers a swing and not a bill.
+void test_a_collected_ransom_costs_both_sides() {
+    const auto collect = [](Setup more) {
+        Combatant a = fighter(kIdle, 1000), t = fighter(kIdle, 1);
+        a.ransomPool = 100;
+        a.ransomTurnsLeft = 1;
+        more(a, t);
+        Combat c;
+        c.begin(a, t, {Combat::Stakes::Safe, 5, Combat::Opener::BySpeed, a.health});
+        c.step();
+        return c;
+    };
+    const Combat even = collect([](Combatant&, Combatant&) {});
+    CHECK(even.enemy().health == kBody - 100 && even.player().health == kBody - 100);
+    CHECK(even.lastDamage() == 100 && even.lastCollection().cost == 100);
+    const Combat hard = collect([](Combatant& a, Combatant& t) {
+        a.stackDefenseBonus = 100;
+        a.guard = t.guard = 500;
+    });
+    // What the pet's own armour turned away, the rival paid on top.
+    CHECK(hard.player().health == kBody - 50 && hard.enemy().health == kBody - 150);
+    CHECK(collect([](Combatant&, Combatant& t) { t.defense = 100; }).enemy().health == kBody - 50);
+    // A Cipher brace left up hardens in time for it.
+    CHECK(collect([](Combatant& a, Combatant&) {
+        a.guard = 50;
+        a.hardening = {50, 100, 0};
+    }).player().health == kBody - defendedDamage(100, 50));
+    // The rival it drops never makes the pet pay.
+    const Combat won = collect([](Combatant&, Combatant& t) { t.maxHealth = t.health = 50; });
+    CHECK(won.outcome() == Combat::Outcome::Win && won.player().health == kBody);
+
+    // An attack that collects early takes its share now, and spends the pool.
+    MoveDef early = attack(10);
+    early.ransomCashPct = 50;
+    const Combat c = swing(early, [](Combatant& a, Combatant&) {
+        a.stage = Stage::BootSector;   // which works nothing up
+        a.ransomPool = 100;
+        a.ransomTurnsLeft = 3;
+    });
+    CHECK(c.enemy().health == kBody - 60 && c.lastDamage() == 60);
+    CHECK(c.player().health == kBody - 50 && c.player().ransomPool == 0);
+}
+
 // The Cipher wall arms a seizure when it fills, for a pet not already holding a move.
 void test_a_full_wall_arms_one_seizure() {
-    const MoveDef row = cipher(10, 20);
-    CHECK(!swing(row, nullptr, 1).player().ransomSeizure.armed);
-    CHECK(swing(row, nullptr, 2).player().ransomSeizure.armed);
+    const MoveDef row = cipher(10, 20 * 100 / kRansomSeizeWallPct);
+    CHECK(!swing(row, nullptr, 2).player().ransomSeizure.armed);
+    CHECK(swing(row, nullptr, 3).player().ransomSeizure.armed);
     CHECK(!swing(row, [](Combatant& a, Combatant&) {
         a.ransomSeizure.heldMove = &kIdle;
         a.ransomSeizure.slot = 1;
-    }, 2).player().ransomSeizure.armed);
+    }, 3).player().ransomSeizure.armed);
     // A hijacked wall belongs to no slot of the hijacker's, so it arms nothing there.
     const Combat stolen = swing(cipher(10, 10), kHijacked);
-    CHECK(stolen.enemy().stackDefenseBonus == 10 && !stolen.enemy().ransomSeizure.armed);
+    CHECK(stolen.enemy().hardening.amount == 10 && stolen.enemy().hardening.slot < 0);
 }
 
 // What the seizure takes, and the clock it runs on.

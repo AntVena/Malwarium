@@ -753,7 +753,7 @@ void test_no_move_says_what_it_cannot_do() {
     for (const MoveDef* m : r.allMoves()) {
         const bool generic = !m->line;
         const bool ofALine = m->shieldPool || m->trapArm || m->replicaSpawnPct || m->armsRansom ||
-                             m->ransomCashPct || m->stackDefensePct || m->stealSpeedPct ||
+                             m->ransomCashPct || m->hardenCap || m->stealSpeedPct ||
                              m->stealCurrentHpPct || moveIsWildcard(*m);
         const bool tooSmall = m->kind == MoveKind::Attack && (m->power == 1 || m->power == 2);
         if (tooSmall || (generic && ofALine)) std::printf("  %s\n", m->id);
@@ -793,38 +793,30 @@ void test_ransomware_stacking() {
     CHECK(cb.player().stackPowerBonus == r.move("payload_drop")->stackPowerCap);   // capped
     CHECK(lastHit > firstHit);                          // stacked Power hits harder
 
-    // Cipher, and the INVERTED ladder that carries it. Where a row's cap sits decides how
-    // soon it can arm a seizure (RansomSeizure), so the deep row caps LOW in one step and
-    // the shallow row climbs in small ones to a much higher ceiling: the endgame row is the
-    // fast one and the beginner's row is the long game.
-    auto cipherRun = [&](const char* moveId, int steps) {
-        Combatant def; def.name = "W"; def.maxHealth = 300; def.health = 300; def.speed = 20;
-        def.setLine(r, "ransomware"); def.stage = Stage::Process; def.defenseMultPct = 200;
+    // Cipher: what no hit used of the brace is DEF from the pet's next turn, up to the row's cap.
+    // A pet too fast to be hit keeps all of it.
+    const auto wall = [&](const char* moveId, int steps) {
+        Combatant def; def.name = "W"; def.maxHealth = 300; def.health = 300; def.speed = 1000;
+        def.setLine(r, "ransomware"); def.stage = Stage::BootSector; def.powerMultPct = 200;
         def.moves.push_back(r.move(moveId));
-        Combatant poke = mkCombatant(r, "P", 300, 1, {"quick_jab"});
-        Combat cd; cd.begin(def, poke, {Combat::Stakes::Safe, 99});
-        cd.step();                                      // faster defender braces first
-        const int afterOne = cd.player().stackDefenseBonus;
-        const int guard = cd.player().guard;
-        for (int i = 0; i < steps && cd.outcome() == Combat::Outcome::Ongoing; ++i) cd.step();
-        return std::array<int, 3>{guard, afterOne, cd.player().stackDefenseBonus};
+        Combat cd; cd.begin(def, mkCombatant(r, "P", 300, 1, {"quick_jab"}),
+                            {Combat::Stakes::Safe, 99});
+        for (int i = 0; i < steps; ++i) cd.step();
+        return cd.player();
     };
-    // Deep row: one cast IS the whole bar, which is what makes it the seizure's enabler.
-    const auto deep = cipherRun("full_disk_encryption", 12);
-    CHECK(deep[0] == 80);                               // 40 base × 200% defenseMult
-    CHECK(deep[1] == r.move("full_disk_encryption")->stackDefenseCap);
-    CHECK(deep[2] == deep[1]);                          // nothing left to climb
-    // Shallow row: a small step, and a ceiling more than twice the deep row's.
-    const auto shallow = cipherRun("aes_lockbox", 12);
-    CHECK(shallow[0] == 36);                            // 18 base × 200% defenseMult
-    CHECK(shallow[1] == r.move("aes_lockbox")->stackDefensePct);   // one small step
-    CHECK(shallow[2] == r.move("aes_lockbox")->stackDefenseCap);    // ...eventually full
-    CHECK(shallow[2] > deep[2]);                        // the long game builds the bigger wall
+    int lastCap = 0;
+    for (const char* id : {"aes_lockbox", "rsa_vault", "full_disk_encryption"}) {
+        const int brace = r.move(id)->power * 2;               // 200% Power
+        CHECK(wall(id, 1).guard == brace && wall(id, 1).stackDefenseBonus == 0);
+        CHECK(wall(id, 2).guard == brace && wall(id, 2).stackDefenseBonus == brace);
+        CHECK(wall(id, 20).stackDefenseBonus == r.move(id)->hardenCap);
+        CHECK(r.move(id)->hardenCap > lastCap);
+        lastCap = r.move(id)->hardenCap;
+    }
 }
 
-// Ransom Note: the Ransomware passive HOLDS the damage of hits taken inside an armed
-// window, banks it in a pool, and drops the whole pool at once when the pool's countdown
-// of the ransomer's own turns runs out. It defers damage, it never erases it.
+// Ransom Note: the Ransomware passive HOLDS the hits taken inside an armed window, and when the
+// countdown of the ransomer's own turns runs out BOTH sides take the whole pool.
 void test_ransom_note() {
     ContentRegistry r = ContentRegistry::embedded();
     auto makeRansomer = [&](const char* line, Stage stage, float speed) {
@@ -859,9 +851,9 @@ void test_ransom_note() {
         CHECK(cb.player().health == before - cb.lastDamage());
         CHECK(cb.player().ransomPool == held);          // ...and don't join the pool
     }
-    // The countdown burns the ransomer's OWN turns: two tick by, then the third drops the
-    // whole pool at once and costs that turn. The window is closed the whole time (Boot
-    // re-rolls to false), so the enemy's hits in between land normally.
+    // The countdown burns the ransomer's OWN turns: two tick by, then the third collects and is
+    // that turn. The window is closed the whole time (Boot re-rolls to false), so the enemy's hits
+    // in between land normally.
     auto upToRansomerTurn = [&] {   // stop with the ransomer's own turn pending
         while (cb.outcome() == Combat::Outcome::Ongoing && !cb.playerTurnNext()) cb.step();
     };
@@ -869,11 +861,12 @@ void test_ransom_note() {
     CHECK(cb.player().ransomPool == held);              // still owed, not yet paid
     upToRansomerTurn();  cb.step();  CHECK(cb.player().ransomTurnsLeft == 1);
     upToRansomerTurn();
-    const int beforeBill = cb.player().health;          // the enemy's in-between hits landed
+    const int mine = cb.player().health, theirs = cb.enemy().health;
     cb.step();
-    CHECK(std::strcmp(cb.lastMoveName(), "RANSOM DUE") == 0);
-    CHECK(cb.lastDamage() == held);                     // the lump lands whole...
-    CHECK(cb.player().health == beforeBill - held);     // ...and it is real damage
+    CHECK(std::strcmp(cb.lastMoveName(), "RANSOM PAID") == 0);
+    CHECK(cb.lastDamage() == held && cb.enemy().health == theirs - held);
+    CHECK(cb.lastCollection().happened && cb.lastCollection().cost == held);
+    CHECK(cb.player().health == mine - held);
     CHECK(cb.player().ransomPool == 0);
     CHECK(cb.player().ransomTurnsLeft == 0);
 
@@ -887,27 +880,25 @@ void test_ransom_note() {
     CHECK(cs.player().ransomPool > 0);                  // damage held...
     CHECK(cs.player().lockedTurnsLeft > 0);             // ...stun applied anyway
 
-    // (3) Deferred, never erased: the invariant, across a real fight at a real arm rate.
-    //     At every point: Health lost == damage dealt to the ransomer minus what the pool
-    //     is still holding. Also asserts the passive actually fires at Daemon's rate.
-    int fightsWithHold = 0, fightsWithBill = 0;
+    // (3) At a real arm rate, over real fights: it fires, it is collected, and only one is ever
+    //     held at once without a brace to add to it.
+    int fightsWithHold = 0, fightsWithCollection = 0;
     for (uint32_t seed = 1; seed <= 60; ++seed) {
         Combatant d = makeRansomer("ransomware", Stage::Daemon, 10);
         Combatant o = mkCombatant(r, "E", 5000, 10, {"quick_jab"});
         Combat cd; cd.begin(d, o, {Combat::Stakes::Safe, seed * 2654435761u + 1});
-        int dealt = 0; bool sawHold = false, sawBill = false;
+        bool sawHold = false, sawCollection = false;
         for (int i = 0; i < 80 && cd.outcome() == Combat::Outcome::Ongoing; ++i) {
+            const int before = cd.player().ransomPool;
             cd.step();
-            if (!cd.lastByPlayer()) dealt += cd.lastDamage();   // enemy hit the ransomer
-            if (cd.lastRansomed()) sawHold = true;
-            if (std::strcmp(cd.lastMoveName(), "RANSOM DUE") == 0) sawBill = true;
-            CHECK(5000 - cd.player().health == dealt - cd.player().ransomPool);
+            if (cd.lastRansomed()) { sawHold = true; CHECK(before == 0); }
+            sawCollection = sawCollection || cd.lastCollection().happened;
         }
-        if (sawHold) ++fightsWithHold;
-        if (sawBill) ++fightsWithBill;
+        fightsWithHold += sawHold;
+        fightsWithCollection += sawCollection;
     }
-    CHECK(fightsWithHold >= 50);        // fires reliably at 55%/turn over many turns
-    CHECK(fightsWithBill >= 50);        // and the bill actually comes due
+    CHECK(fightsWithHold >= 50);
+    CHECK(fightsWithCollection >= 50);
 
     // (4) SIDE-AGNOSTIC: the property a linked duel needs. The same ransomer seated in
     //     Combat's ENEMY slot (where a duel guest's pet sits, core/model/pvp_battle.h)
@@ -917,12 +908,12 @@ void test_ransom_note() {
         Combatant plain = mkCombatant(r, "P", 5000, 10, {"quick_jab"});
         Combatant far = makeRansomer("ransomware", Stage::Daemon, 10);
         Combat cx; cx.begin(plain, far, {Combat::Stakes::Safe, seed * 40503u + 7});
-        int dealt = 0;
         for (int i = 0; i < 60 && cx.outcome() == Combat::Outcome::Ongoing; ++i) {
+            const int before = cx.enemy().health;
             cx.step();
-            if (cx.lastByPlayer()) dealt += cx.lastDamage();    // player hit the ransomer
-            CHECK(5000 - cx.enemy().health == dealt - cx.enemy().ransomPool);
-            if (cx.enemy().ransomPool > 0) enemySideHeld = true;
+            if (!cx.lastRansomed()) continue;
+            CHECK(cx.enemy().ransomPool == cx.lastDamage() && cx.enemy().health == before);
+            enemySideHeld = true;
         }
     }
     CHECK(enemySideHeld);

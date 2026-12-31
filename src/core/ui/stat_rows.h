@@ -21,6 +21,9 @@ std::vector<ProseRow> buildLoadoutRows(const ContentRegistry& reg,
                                        const MoveLoadout& moveLoad,
                                        const ModSlots& modLoad,
                                        Stage stage);
+// The line's fighting trick under a LINE heading, on the end of the two above. Nothing for a pet
+// with no line.
+void addLineTrait(std::vector<ProseRow>& rows, const char* lineId);
 // An egg can neither train nor wear mods.
 std::vector<ProseRow> eggLoadoutRows();
 

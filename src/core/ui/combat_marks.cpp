@@ -118,24 +118,29 @@ void drawStageMarks(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
     }
 }
 
-// The damage popup, floated off the TARGET's own head on the same beat as the flash and the
-// knock-back, so a glance answers which side is losing.
+// The damage popup, floated off the head of whoever TOOK it on the same beat as the flash and the
+// knock-back, so a glance answers which side is losing. A collected ransom floats one off each.
 //
 // A ransomed hit landed in full but moved no Health (Combatant::ransomPool), so it says HELD, in
 // the pool's green. The word is what tells the two apart in grayscale.
-void drawDamagePopup(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
-    const int popRise = damagePopRise(c.at(f.target()).hitBeat);
+static void drawSeatPopup(Framebuffer& fb, const CombatFrame& f, StageSeat seat, int hitBeat) {
+    const int popRise = damagePopRise(hitBeat);
     if (popRise < 0) return;
-    const SeatBand band = bandOf(f.stage, f.target());
-    const bool held = f.combat.lastRansomed();
+    const SeatBand band = bandOf(f.stage, seat);
+    const bool held = seat == f.target() && f.combat.lastRansomed();
     char dmg[16];
-    std::snprintf(dmg, sizeof(dmg), held ? "HELD %d" : "-%d", f.combat.lastDamage());
+    std::snprintf(dmg, sizeof(dmg), held ? "HELD %d" : "-%d", f.damageTo(seat));
     const int w = textWidth(dmg);
     // Held inside the margins: a thin fighter beside the widest stands close to the edge.
     const int x = std::max(kMargin,
                            std::min(kActiveW - kMargin - w, band.midX() - w / 2));
-    const int y = fighterHeadY(f.spriteAt(f.target())) - 6 - popRise;
+    const int y = fighterHeadY(f.spriteAt(seat)) - 6 - popRise;
     drawText(fb, x, y, dmg, palColor(held ? Pal::CALM : Pal::HOT));
+}
+
+void drawDamagePopup(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
+    for (const StageSeat seat : {StageSeat::Local, StageSeat::Rival})
+        drawSeatPopup(fb, f, seat, c.at(seat).hitBeat);
 }
 
 }  // namespace mal

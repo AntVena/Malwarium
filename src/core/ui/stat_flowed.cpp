@@ -113,7 +113,10 @@ void tierIndex(const StatPage& page, const StatSources& /*s*/,
 
 std::vector<ProseRow> loadoutRows(const StatSources& s) {
     if (s.pet.inEggPhase()) return eggLoadoutRows();
-    return buildLoadoutRows(s.reg, s.pet.moves, s.pet.mods, petStage(s.pet));
+    std::vector<ProseRow> rows =
+        buildLoadoutRows(s.reg, s.pet.moves, s.pet.mods, petStage(s.pet));
+    if (s.pet.creature) addLineTrait(rows, s.pet.creature->line);
+    return rows;
 }
 
 void loadoutIndex(const StatPage& page, const StatSources& s,
@@ -130,6 +133,10 @@ void loadoutIndex(const StatPage& page, const StatSources& s,
     // single row and carries no headings) offers none of them.
     for (int i = 0; i < static_cast<int>(rows.size()); ++i) {
         if (!isHeading(rows[i].kind)) continue;
+        if (std::strcmp(rows[i].label, "LINE") == 0) {
+            out.push_back(sectionIndexRow(page, rows[i].label, i, "%s", rows[i + 1].label));
+            continue;
+        }
         const bool moves = std::strcmp(rows[i].label, "MOVES") == 0;
         out.push_back(sectionIndexRow(page, rows[i].label, i, "%d/%d",
                                       moves ? movesOn : modsOn,

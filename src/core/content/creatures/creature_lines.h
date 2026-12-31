@@ -19,15 +19,22 @@ namespace mal {
 inline constexpr CreatureLine kCreatureLines[] = {
     {"ransomware", kRansomwareCreatures, kRansomwareCreatureCount,
      linePassives(LinePassive::RansomNote), /*raisedAchievement=*/nullptr,
-     /*wearsBorrowedColours=*/false, RestingTrick::Harvest},
+     /*wearsBorrowedColours=*/false, RestingTrick::Harvest, "Ransom Note",
+     "Holds a hit 3 turns, then BOTH pets take it through their own DEF. What yours turns away the "
+     "rival pays too. Power thickens your braces, and unused ones harden."},
     {"phishing", kPhishingCreatures, kPhishingCreatureCount, linePassives(LinePassive::Lure),
-     /*raisedAchievement=*/nullptr, /*wearsBorrowedColours=*/false, RestingTrick::Skim},
+     /*raisedAchievement=*/nullptr, /*wearsBorrowedColours=*/false, RestingTrick::Skim, "The Lure",
+     "Every hit siphons a little Power. While a bubble is up, bites steal more."},
     // The only line a pet can ARRIVE on mid-raise (the cross-line divert), so it is the
     // only one with an achievement for reaching it.
     {"trojan", kTrojanCreatures, kTrojanCreatureCount,
      linePassives(LinePassive::ExecOverride), ach::kTrojanUnleashed,
-     /*wearsBorrowedColours=*/false, RestingTrick::Disguise},
-    {"worm", kWormCreatures, kWormCreatureCount, linePassives(LinePassive::Replication)},
+     /*wearsBorrowedColours=*/false, RestingTrick::Disguise, "Execution-Override",
+     "May hijack the enemy's move and turn it on them. Every armed trap raises the odds."},
+    {"worm", kWormCreatures, kWormCreatureCount, linePassives(LinePassive::Replication),
+     /*raisedAchievement=*/nullptr, /*wearsBorrowedColours=*/false, RestingTrick::None,
+     "Shared Resources",
+     "Always as fast as its opponent. Copies add to its hits, and stand in the way of theirs."},
     // No passive FLAG: Polymorph gates on combat state the line's own rows populate (a
     // slot holding a wildcard row), the way Perfect Bite gates on a live bubble rather
     // than on an id. The turn engine never learns this line's name.
@@ -37,7 +44,9 @@ inline constexpr CreatureLine kCreatureLines[] = {
     // read it off (CreatureLine::wearsBorrowedColours).
     {"metamorphic", kMetamorphicCreatures, kMetamorphicCreatureCount,
      /*passives=*/0, /*raisedAchievement=*/nullptr, /*wearsBorrowedColours=*/true,
-     RestingTrick::Shapeshift},
+     RestingTrick::Shapeshift, "Polymorph",
+     "The first time it casts any move in a fight it grows: attacks pay Power and Speed, defences "
+     "DEF and Health."},
 };
 inline constexpr int kCreatureLineCount =
     sizeof(kCreatureLines) / sizeof(kCreatureLines[0]);

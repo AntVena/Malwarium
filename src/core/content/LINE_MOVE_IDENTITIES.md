@@ -50,7 +50,26 @@ facts so a new line's identity stays buildable:
 
 ---
 
-## 1. Metamorphic: the line that is built, and what tuning it will ask
+## 1. Ransomware: a seesaw of Power and Defense
+
+**A line's own passive should be good news for the pet that has it.** The held hit used to land on
+the ransomer alone, so the line's biggest moment was a bill. Now both sides take it, each through its
+own DEF, and the hold is time to harden in.
+
+**The two stats feed each other, so neither is the dead one.** Power is what a Cipher brace is made
+of, and a brace no hit used becomes DEF: toughness later, for a pet that lives. Defense is toughness
+now, and whatever it turns away of a collected ransom the rival pays: damage later. Keep that loop
+when adding a row. A Cipher brace that went by Defense, or a payout that went by Power, would make
+one stat the answer to everything.
+
+**Braces do not answer a collection.** It is the line's mechanic and no swing. When a rival's brace
+did count, the payout was often nothing.
+
+**Its numbers have not had a balance pass.** That waits until every line's design is settled.
+
+---
+
+## 2. Metamorphic: the line that is built, and what tuning it will ask
 
 The line ships: creature rows in `creatures/metamorphic/line.h`, a nine-row wildcard track in
 `content_moves.cpp`, Polymorph and the source weights in `content_passives.h`, the engine in

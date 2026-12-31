@@ -179,8 +179,7 @@ EffectText effectText(const MoveDef& d) {
         {"refund", d.speedRefundPct},
         {"stackPower", d.stackPowerPct},
         {"stackPowerCap", d.stackPowerCap},
-        {"stackDef", d.stackDefensePct},
-        {"stackDefCap", d.stackDefenseCap},
+        {"hardenCap", d.hardenCap},
         {"pierce", d.armorPiercePct},
         {"cash", d.ransomCashPct},
         {"strip", d.tearDownPct},
@@ -445,13 +444,9 @@ SpecRows specRows(const MoveDef& d) {
         s.add("POWER", "%+d%%", d.stackPowerPct);
         s.add("UP TO", "%+d%%", d.stackPowerCap);
     }
-    if (d.stackDefensePct) {
-        s.add("DEF", "%+d", d.stackDefensePct);
-        s.add("UP TO", "%+d", d.stackDefenseCap);
-    }
+    if (d.hardenCap) s.add("HARDENS TO", "%+d", d.hardenCap);
     if (d.armsRansom) s.flag("ARMS RANSOM");
-    if (d.ransomCashPct)
-        s.add(d.kind == MoveDef::Kind::Defend ? "DEMAND" : "+POOL", "%d%%", d.ransomCashPct);
+    if (d.ransomCashPct) s.add("COLLECTS", "%d%%", d.ransomCashPct);
     if (d.lockTurns) s.add("FREEZE", "%d", d.lockTurns);
     if (d.scrambleTurns) s.add("SCRAMBLE", "%d", d.scrambleTurns);
     if (d.tearDownPct) s.add("TEAR DOWN", "%d%%", d.tearDownPct);

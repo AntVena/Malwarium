@@ -27,8 +27,8 @@ struct MoveDef {
     const char* line = nullptr;   // nullptr = generic; else exclusive line id
     int stackPowerPct = 0;        // Lockout track: +% to the CASTER's Power on landing
     int stackPowerCap = 0;        //   this hit, accumulating up to this total (0 = off)
-    int stackDefensePct = 0;      // Cipher track: +DEF rating to the CASTER
-    int stackDefenseCap = 0;      //   on casting this brace, up to this total (0 = off)
+    int hardenCap = 0;            // Cipher track: what is left of this brace at the caster's
+                                  //   next turn becomes DEF, up to this total (0 = off)
     int armorPiercePct = 0;       // this hit ignores this % of the target's guard +
                                   //   DEF rating (MBR Wipe: the wall doesn't matter)
 
@@ -114,8 +114,8 @@ struct MoveDef {
     // Nothing without the passive.
     bool armsRansom = false;
 
-    // The % of the held pool this deals the opponent: on top of an Attack's power, or as a
-    // Defend goes up. Read, never spent, so the bill still lands whole.
+    // Collects a held ransom early, for this % of it (Combat::collectRansom). Spends the pool, so
+    // the caster gives up the turns it would have hardened in.
     int ransomCashPct = 0;
 
     // --- The arena's --------------------------------------------------------------
@@ -151,11 +151,7 @@ struct MoveDef {
         stackPowerCap = cap;
         return *this;
     }
-    constexpr MoveDef& stacksDefense(int def, int cap) {
-        stackDefensePct = def;
-        stackDefenseCap = cap;
-        return *this;
-    }
+    constexpr MoveDef& hardensTo(int cap) { hardenCap = cap; return *this; }
     constexpr MoveDef& refunds(int pct) { speedRefundPct = pct; return *this; }
     constexpr MoveDef& chainsTo(const char* stepId) { chainNextId = stepId; return *this; }
     constexpr MoveDef& pools(int poisonDot = 0, int poisonTurns = 0) {
@@ -186,7 +182,7 @@ struct MoveDef {
     constexpr MoveDef& armsTheRansom() { armsRansom = true; return *this; }
     constexpr MoveDef& tearsDown(int pct) { tearDownPct = pct; return *this; }
     constexpr MoveDef& replaysLast() { replays = true; return *this; }
-    constexpr MoveDef& cashesRansom(int pct) { ransomCashPct = pct; return *this; }
+    constexpr MoveDef& collectsRansom(int pct) { ransomCashPct = pct; return *this; }
     constexpr MoveDef& drawsFrom(const char* lineA, const char* lineB) {
         drawLineA = lineA;
         drawLineB = lineB;

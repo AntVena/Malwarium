@@ -144,13 +144,14 @@ void test_crew_net_neutrality_resets_then_floors_the_leans() {
 void test_crew_mitm_copies_enemy_buffs() {
     ContentRegistry r = ContentRegistry::embedded();
     Combatant p = mkCombatant(r, "P", 5000, 1, {"quick_jab"});
-    // RSA Vault: a 28-power brace plus +18 Cipher-track DEF on cast.
+    // RSA Vault: a brace, and what is left of it hardens at the caster's next turn.
+    const int kBrace = r.move("rsa_vault")->power;
     Combatant e = mkCombatant(r, "E", 5000, 20, {"rsa_vault"});
     Combat cb;
     cb.begin(p, e, {Combat::Stakes::Safe, 5, Combat::Opener::Enemy});
 
     cb.step();                                   // an enemy cast before the Exploit
-    CHECK(cb.enemy().guard == 28 && cb.enemy().stackDefenseBonus == 18);
+    CHECK(cb.enemy().guard == kBrace && cb.enemy().stackDefenseBonus == 0);
     CHECK(cb.player().guard == 0 && cb.player().stackDefenseBonus == 0);
 
     cb.openPicker({}, CrewExploit{"MALBEAST IN THE MIDDLE",
@@ -164,8 +165,10 @@ void test_crew_mitm_copies_enemy_buffs() {
 
     int guard = 0;
     while (cb.player().guard == 0 && guard++ < 400) cb.step();
-    CHECK(cb.player().guard == 28);              // the next brace is copied whole...
-    CHECK(cb.player().stackDefenseBonus == 18);  // ...and so is the stack it carried
+    CHECK(cb.player().guard == kBrace);          // the next brace is copied whole...
+    const int hardened = cb.enemy().stackDefenseBonus;
+    while (cb.enemy().stackDefenseBonus == hardened && guard++ < 400) cb.step();
+    CHECK(cb.player().stackDefenseBonus > 0);    // ...and so is what is left of it, hardening
 }
 
 // Backup Plan B catches the blow that would have ended the fight: half of max back,

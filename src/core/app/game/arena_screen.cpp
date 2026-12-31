@@ -279,6 +279,7 @@ std::vector<ProseRow> ArenaScreen::scoutRows(const ArenaHost& host) const {
     ModSlots mods;
     buildPvpLoadouts(host.content(), scouted_.spec, moves, mods);
     out = buildLoadoutRows(host.content(), moves, mods, pet->stage);
+    addLineTrait(out, pet->line);
 
     // And what a loadout has no column for: where the levels went, and the Exploit.
     ProseRow stats;

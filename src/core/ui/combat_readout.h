@@ -44,7 +44,7 @@ struct CombatVsGrid {
 CombatVsGrid combatVsGrid(const Combatant& local, const Combatant& rival);
 
 // What a fighter is UNDER, as glyphs beneath it, repeated and not numbered. The panel keeps what
-// must be read as a value, such as a rot or a bill. Worm replicas are bodies on the shelf already
+// must be read as a value, such as a rot or a held ransom. Worm replicas are bodies on the shelf already
 // (ui/worm_replicas.h).
 struct CombatStatusStrip {
     static constexpr int kCap = 8;

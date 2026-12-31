@@ -133,7 +133,8 @@ SeatCues seatCues(const CombatFrame& f, StageSeat seat) {
     const int beat = f.v.hitBeat;
     const Combatant& c = f.at(seat);
     SeatCues cues;
-    if (combat.lastDamage() > 0 && f.target() == seat) cues.hitBeat = beat;
+    const int taken = f.damageTo(seat);
+    if (taken > 0) cues.hitBeat = beat;
     cues.windup = windupFlashAmt(c.channelMoveIdx >= 0, f.v.animBeat);
     cues.impact = impactFlashAmt(cues.hitBeat);
 
@@ -141,13 +142,13 @@ SeatCues seatCues(const CombatFrame& f, StageSeat seat) {
     if (f.actor() == seat && combat.lastWasStrike() && beat < kAttackHopPeriod)
         cues.act = FighterAct::Swing;
     else if (cues.hitBeat >= 0 && cues.hitBeat < kImpactPeriod &&
-             hurtPoseEarned(c, combat.lastDamage()))
+             hurtPoseEarned(c, taken))
         cues.act = FighterAct::Flinch;
 
     // The hop and the shove push the same way, outward, where there is least room.
     const int hop = attackHopPx(combat.lastWasStrike() ? beat : -1, strikeDir(f.actor()));
     const int outward = -strikeDir(seat);
-    const int shoveBeat = heavyHit(c, combat.lastDamage()) ? cues.hitBeat : -1;
+    const int shoveBeat = heavyHit(c, taken) ? cues.hitBeat : -1;
     const SeatBand band = bandOf(f.stage, seat);
     cues.motion = heldOnStage(impactNudgePx(shoveBeat, outward) + hop, band.x, band.w, outward);
 

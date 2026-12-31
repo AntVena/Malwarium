@@ -67,7 +67,9 @@ int proseRowsFitting(const std::vector<ProseRow>& rows, int top, int rowTop) {
         // once the window is half full: breaking after a one-row tail would spend a whole screen on
         // it.
         if (n > 0 && isHeading(rows[i].kind) && y - rowTop >= (kProseBottom - rowTop) / 2) break;
-        if (n > 0 && y + heights[i] > kProseBottom) break;
+        // A heading needs room for the first of its rows too.
+        const bool leads = isHeading(rows[i].kind) && i + 1 < static_cast<int>(heights.size());
+        if (n > 0 && y + heights[i] + (leads ? heights[i + 1] : 0) > kProseBottom) break;
         y += heights[i];
         ++n;
     }

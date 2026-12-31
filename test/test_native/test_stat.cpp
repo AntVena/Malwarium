@@ -261,8 +261,8 @@ static bool readoutHas(const Def& d, const char* label) {
 // change it. Taken off one field at a time, then moved by one, across the whole roster.
 void test_every_move_rider_is_in_its_readout() {
     static constexpr int MoveDef::* const kRiders[] = {
-        &MoveDef::stackPowerPct,    &MoveDef::stackPowerCap,       &MoveDef::stackDefensePct,
-        &MoveDef::stackDefenseCap,  &MoveDef::armorPiercePct,      &MoveDef::lockTurns,
+        &MoveDef::stackPowerPct,    &MoveDef::stackPowerCap,       &MoveDef::hardenCap,
+        &MoveDef::armorPiercePct,      &MoveDef::lockTurns,
         &MoveDef::dotDamage,        &MoveDef::dotTurns,            &MoveDef::stealPowerPct,
         &MoveDef::stealDefensePct,  &MoveDef::stealSpeedPct,       &MoveDef::stealCurrentHpPct,
         &MoveDef::stealMaxHpPct,    &MoveDef::shieldPool,          &MoveDef::trapArm,
@@ -290,8 +290,6 @@ void test_every_move_rider_is_in_its_readout() {
         CHECK(readoutHas(m, "CHANNEL") == (m.channelTurns > 1));
         CHECK(readoutHas(m, "PASSES SHIELDS") == moveIsPureRider(m));
         // What one number is called turns on which side of a fight the move is for.
-        CHECK(readoutHas(m, "DEMAND") == (m.ransomCashPct && defends));
-        CHECK(readoutHas(m, "+POOL") == (m.ransomCashPct && !defends));
         CHECK(readoutHas(m, "SPAWN DEF") == (m.replicaSpawnPct && defends));
         CHECK(readoutHas(m, "SPAWN ATK") == (m.replicaSpawnPct && !defends));
     }
@@ -592,8 +590,9 @@ void test_tier_page_counts_off_level_points() {
 void test_stat_prose_windows_tile_the_list() {
     Game g{StartMode::Hatched, "wire_heir"};
     g.fillLoadout();
-    const auto rows = buildLoadoutRows(g.content(), g.petRecord().moves, g.petRecord().mods,
-                                       g.pet()->stage);
+    auto rows = buildLoadoutRows(g.content(), g.petRecord().moves, g.petRecord().mods,
+                                 g.pet()->stage);
+    addLineTrait(rows, g.pet()->line);
     const int total = static_cast<int>(rows.size());
     const StatPage* loadout = StatReader::findPage("LOADOUT");
     CHECK(loadout != nullptr);
@@ -907,7 +906,7 @@ void test_stat_index_jumps_to_a_page_and_a_section() {
     CHECK(g.nav() == Game::Nav::Submenu);
 
     // The roster: every page is reachable, and the two flowed ones carry a sub-row per
-    // section. One per combat stat, and the loadout's two halves.
+    // section. One per combat stat, and the loadout's three parts.
     int subs = 0;
     for (const StatIndexRow& r : rows) {
         CHECK(r.page != nullptr);
@@ -918,7 +917,7 @@ void test_stat_index_jumps_to_a_page_and_a_section() {
         for (const StatIndexRow& r : rows) listed = listed || (r.page == p && !r.sub);
         CHECK(listed);
     }
-    CHECK(subs == kLevelStatCount + 2);
+    CHECK(subs == kLevelStatCount + 3);
 
     // Open the LAST stat's section off the index: the page it names, anchored at that
     // stat's own heading, since walking there costs several windows.

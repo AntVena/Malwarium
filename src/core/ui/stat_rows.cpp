@@ -6,6 +6,7 @@
 #include <cstring>
 #include <optional>
 
+#include "core/content/creatures/creature_lines.h"
 #include "core/content/effect_text.h"
 #include "core/content/registry.h"
 #include "core/model/loadout.h"
@@ -54,6 +55,15 @@ std::vector<ProseRow> buildLoadoutRows(const ContentRegistry& reg,
     if (!anyMod) out.push_back({RowKind::Item, "- NONE -", {}, {}});
 
     return out;
+}
+
+void addLineTrait(std::vector<ProseRow>& rows, const char* lineId) {
+    const CreatureLine* line = creatureLine(lineId);
+    if (!line || !line->traitName) return;
+    rows.push_back({RowKind::Header, "LINE", {}, {}});
+    ProseRow trait{RowKind::Item, line->traitName, {}, {}};
+    std::snprintf(trait.body.buf, sizeof(trait.body.buf), "%s", line->traitText);
+    rows.push_back(trait);
 }
 
 std::vector<ProseRow> buildTierRows(const int statPoints[kLevelStatCount]) {

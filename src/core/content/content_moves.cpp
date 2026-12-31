@@ -224,37 +224,37 @@ const MoveDef kMoves[] = {
     // --- RANSOMWARE, attack: each hit makes the next one bigger
     // All of them add to one pile, and a row stops adding once the pile reaches its own cap. So
     // the shallow row climbs slowly to the highest cap and a deep one gets there fast and stops
-    // low: the first move learned is still worth its slot at Daemon. The shallow rows also hit for
-    // a share of the held ransom, which grows with whatever is hitting the pet. The line never
-    // heals.
-    attackMove("payload_drop", "Payload Drop", 14, Stage::Process,
-               "Drops a payload, and the ransom with it - +{cash}% of the held pool; "
+    // low: the first move learned is still worth its slot at Daemon. The shallow rows also collect
+    // a held ransom early: quick money, against the armour the wait would have built. The line
+    // never heals.
+    attackMove("payload_drop", "Payload Drop", 17, Stage::Process,
+               "Drops a payload and demands payment now: collects {cash}% of a held ransom. "
                "+{stackPower}% Power on landing (to +{stackPowerCap}%).")
-        .forLine("ransomware").stacksPower(8, 72).cashesRansom(150),
-    attackMove("double_extortion", "Double Extortion", 24, Stage::Script,
-               "Encrypt AND leak - +{cash}% of the held pool; +{stackPower}% Power on landing (to "
-               "+{stackPowerCap}%).")
-        .forLine("ransomware").stacksPower(12, 48).cashesRansom(75),
-    attackMove("mbr_wipe", "MBR Wipe", 30, Stage::Daemon,
+        .forLine("ransomware").stacksPower(8, 72).collectsRansom(100),
+    attackMove("double_extortion", "Double Extortion", 28, Stage::Script,
+               "Encrypt AND leak: collects {cash}% of a held ransom early. +{stackPower}% Power on "
+               "landing (to +{stackPowerCap}%).")
+        .forLine("ransomware").stacksPower(12, 48).collectsRansom(75),
+    attackMove("mbr_wipe", "MBR Wipe", 33, Stage::Daemon,
                "Overwrites the boot sector. Ignores {pierce}% armor; +{stackPower}% Power (to "
                "+{stackPowerCap}%).")
         .forLine("ransomware").stacksPower(18, 36).pierces(50),
 
-    // --- RANSOMWARE, defend: each brace makes the wall thicker, and holds the next hit
-    // Capped the same way round, because a full wall is what seizes the move that hits it
-    // (RansomSeizure): the deep row is full in one cast, the shallow one ends far higher.
-    braceMove("aes_lockbox", "AES Lockbox", 18, Stage::Process,
-              "Encrypts a brace, arms the ransom and demands {cash}% of the held pool. +{stackDef} "
-              "DEF on cast (to +{stackDefCap}).")
-        .forLine("ransomware").stacksDefense(12, 96).armsTheRansom().cashesRansom(75),
-    braceMove("rsa_vault", "RSA Vault", 28, Stage::Script,
-              "Seals the AES key, arms the ransom and demands {cash}% of the held pool. "
-              "+{stackDef} DEF on cast (to +{stackDefCap}).")
-        .forLine("ransomware").stacksDefense(18, 54).armsTheRansom().cashesRansom(50),
-    braceMove("full_disk_encryption", "Full-Disk Encryption", 40, Stage::Daemon,
-              "Locks the whole drive, arms the ransom and demands {cash}% of the held pool. "
-              "+{stackDef} DEF on cast (to +{stackDefCap}).")
-        .forLine("ransomware").stacksDefense(25, 25).armsTheRansom().cashesRansom(30),
+    // --- RANSOMWARE, defend: a brace by Power, and what goes unused hardens (HardeningBrace)
+    // Each also arms the ransom, and a hit the ransom holds never touches the brace. A wall well
+    // on its way up seizes the move that hits it (RansomSeizure).
+    braceMove("aes_lockbox", "AES Lockbox", 14, Stage::Process,
+              "Arms the ransom behind a brace scaled by Power. Brace left at your next turn "
+              "hardens into DEF for the fight (to +{hardenCap}).")
+        .forLine("ransomware").hardensTo(150).armsTheRansom(),
+    braceMove("rsa_vault", "RSA Vault", 22, Stage::Script,
+              "Seals the AES key and arms the ransom. Braces by Power, and brace left at your next "
+              "turn hardens into DEF for the fight (to +{hardenCap}).")
+        .forLine("ransomware").hardensTo(200).armsTheRansom(),
+    braceMove("full_disk_encryption", "Full-Disk Encryption", 30, Stage::Daemon,
+              "Locks the whole drive and arms the ransom. Braces by Power, and brace left at your "
+              "next turn hardens into DEF for the fight (to +{hardenCap}).")
+        .forLine("ransomware").hardensTo(250).armsTheRansom(),
 
     // --- PHISHING, defend: a second Health bar that stacks
     // A hit the pool covers whole lands none of its riders either, which no card says. The poison
