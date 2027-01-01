@@ -458,7 +458,7 @@ void test_brace_only_defend_is_not_recast() {
     // takes runs of turns: the shape that stacks brace onto live brace if nothing stops it.
     Combatant p = mkCombatant(r, "P", 200, 30,
                               {"quick_jab", "checksum_guard", "null_route"});
-    Combatant e = mkCombatant(r, "E", 200, 4, {"quick_jab"});
+    Combatant e = mkCombatant(r, "E", 200, 12, {"quick_jab"});
     Combat cb;
     cb.begin(p, e, {Combat::Stakes::Safe, 4242});
     int braces = 0;

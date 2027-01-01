@@ -288,8 +288,18 @@ int healthBody(const Combatant& c);
 // cannot know it is the slower.
 void applySpeedRivalry(Combatant& a, Combatant& b);
 
-// Initiative INCLUDING what missing Health is paying, for every scheduling decision. `speed` stays
-// the fighter's own stat, which siphons move.
+// Initiative INCLUDING what missing Health is paying, before any clog. `speed` stays the fighter's
+// own stat, which siphons move.
 float effectiveSpeed(const Combatant& c);
+
+// What each banks toward its next turn. The faster gets 1 + lead * lead turns to the slower's one
+// (kSpeedTurnsMax), the lead being how much faster it is as a share of the slower's speed: an edge between equals, and
+// a rout between pets that never belonged together. A turn is worth more than a stat point, so
+// dealing them in plain proportion made Speed the only stat to train. Defence's curve flattens the
+// big leads and keeps the small ones, which is the wrong way round here.
+struct Pace {
+    float a, b;
+};
+Pace turnPace(const Combatant& a, const Combatant& b);
 
 } // namespace mal

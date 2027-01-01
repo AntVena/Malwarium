@@ -813,8 +813,8 @@ void test_turns_are_dealt_by_live_speed() {
         return mine;
     };
     // A fighter siphoned to nothing still acts as if it had one point, on either side.
-    CHECK(playerTurns([](Combatant& a, Combatant& t) { a.speed = 0, t.speed = 9; }, 60) == 6);
-    CHECK(playerTurns([](Combatant& a, Combatant& t) { a.speed = 9, t.speed = 0; }, 60) == 54);
+    CHECK(playerTurns([](Combatant& a, Combatant& t) { a.speed = 0, t.speed = 3; }, 60) == 10);
+    CHECK(playerTurns([](Combatant& a, Combatant& t) { a.speed = 3, t.speed = 0; }, 60) == 50);
 
     // Adrenaline is read off the Health missing now, for whichever side is hurt.
     CHECK(playerTurns([](Combatant& a, Combatant&) {
@@ -869,6 +869,30 @@ void test_a_swarm_grows_by_what_it_last_made() {
 
 // Shared Resources: each attacker on the rival slows it, a defender does not, and one swatted gives
 // the speed back.
+void test_a_speed_lead_pays_its_square() {
+    const auto turnsPerRivalTurn = [](float mine, float theirs) {
+        const Pace p = turnPace(fighter(kIdle, mine), fighter(kIdle, theirs));
+        return p.a / p.b;
+    };
+    const auto near = [](float got, float want) { return std::fabs(got - want) < 0.01f; };
+    CHECK(near(turnsPerRivalTurn(20, 20), 1));
+    CHECK(near(turnsPerRivalTurn(13, 10), 1.09f));
+    CHECK(near(turnsPerRivalTurn(20, 10), 2));
+    CHECK(near(turnsPerRivalTurn(30, 10), 5));
+    CHECK(near(turnsPerRivalTurn(10, 30), 0.2f));
+    CHECK(near(turnsPerRivalTurn(90, 1), kSpeedTurnsMax));
+
+    // However far ahead, the slower is still dealt its turn.
+    Combat c;
+    c.begin(fighter(kIdle, 90), fighter(kIdle, 15), {Combat::Stakes::Safe, 1});
+    int theirs = 0;
+    for (int i = 0; i < 110; ++i) {
+        c.step();
+        theirs += !c.lastByPlayer();
+    }
+    CHECK(theirs >= 9 && theirs <= 11);
+}
+
 void test_attackers_clog_the_rival() {
     const auto clogged = [](int attackers, int defenders, bool floored) {
         Combatant a = fighter(kIdle, 100), t = fighter(kIdle, 100);
@@ -888,7 +912,11 @@ void test_attackers_clog_the_rival() {
     Combatant c;
     c.speed = 50;
     c.clogPct = 40;
-    CHECK(c.liveSpeed() == 30 && effectiveSpeed(c) == 30);
+    CHECK(c.liveSpeed() == 30 && effectiveSpeed(c) == 50);
+    // A share of its turns, whoever is faster, and not of a lead that squaring would shrink.
+    Combatant rival = fighter(kIdle, 40);
+    const Pace clear = turnPace(fighter(kIdle, 50), rival), slowed = turnPace(c, rival);
+    CHECK(std::fabs(slowed.a - clear.a * 0.6f) < 0.01f && slowed.b == clear.b);
 
     // Turns follow: a full swarm of attackers costs a level rival a share of its own.
     Combatant a = fighter(kIdle, 100), t = fighter(kIdle, 100);

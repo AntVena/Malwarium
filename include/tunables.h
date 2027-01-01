@@ -136,6 +136,8 @@ constexpr int kStagePowerScalePct[4] = {100, 100, 150, 230};
 constexpr int kCombatBaseSpeed = 10;
 // A fighter banks its speed until it reaches this, which buys one action.
 constexpr int kSpeedActionThreshold = 100;
+// The most turns the faster can take to the slower's one, or a slow enough pet would never act.
+constexpr int kSpeedTurnsMax = 10;
 // Turns, one actor's action each. A fight that reaches it goes to whoever holds the larger share
 // of their Health, and a tie counts as a loss, so outlasting the clock never wins.
 constexpr int kCombatTurnCap = 300;

@@ -1146,14 +1146,13 @@ void Combat::checkOutcome() {
 
 bool Combat::pickNextActor() {
     clogSpeeds();
-    // Both gauges fill by speed until one crosses, so turns are dealt in proportion to it, and a
-    // speed of 1 at least means everyone acts in the end. Speed is read afresh each time, since
-    // Speed T3 grows with Health lost. Ties go to the player.
-    const float ps = std::max(1.0f, effectiveSpeed(player_));
-    const float es = std::max(1.0f, effectiveSpeed(enemy_));
-    for (int i = 0; i <= kSpeedActionThreshold; ++i) {
-        plGauge_ += ps;
-        enGauge_ += es;
+    // Both gauges fill by pace until one crosses, so turns are dealt in proportion to it. Read
+    // afresh each time, since Speed T3 grows with Health lost. Ties go to the player.
+    const Pace pace = turnPace(player_, enemy_);
+    // Twice over, as a clog can hold the faster of two speed-1 fighters under 1.
+    for (int i = 0; i <= 2 * kSpeedActionThreshold; ++i) {
+        plGauge_ += pace.a;
+        enGauge_ += pace.b;
         const bool pr = plGauge_ >= kSpeedActionThreshold;
         const bool er = enGauge_ >= kSpeedActionThreshold;
         if (pr || er) {
@@ -1163,7 +1162,7 @@ bool Combat::pickNextActor() {
             return playerActs;
         }
     }
-    return true;   // unreachable: with speed >= 1 a gauge crosses within threshold ticks
+    return true;   // unreachable: the faster's pace is over a half (kWormClogMaxPct)
 }
 
 bool Combat::step() {

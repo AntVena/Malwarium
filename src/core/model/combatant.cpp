@@ -93,12 +93,27 @@ void applySpeedRivalry(Combatant& a, Combatant& b) {
 }
 
 float effectiveSpeed(const Combatant& c) {
-    if (c.adrenalinePerStep <= 0 || c.maxHealth <= 0) return c.liveSpeed();
+    if (c.adrenalinePerStep <= 0 || c.maxHealth <= 0) return c.speed;
     // Health sits below 0 between a hit and checkOutcome: no more than all of it can be missing.
     const int health = std::max(0, c.health);
     const int missingPct = (c.maxHealth - health) * 100 / c.maxHealth;
     const int steps = missingPct / kLevelSpeedAdrenalineStepPct;
-    return c.liveSpeed() + static_cast<float>(steps * c.adrenalinePerStep);
+    return c.speed + static_cast<float>(steps * c.adrenalinePerStep);
+}
+
+Pace turnPace(const Combatant& a, const Combatant& b) {
+    const float as = std::max(1.0f, effectiveSpeed(a));
+    const float bs = std::max(1.0f, effectiveSpeed(b));
+    const float lead = std::max(as, bs) / std::min(as, bs) - 1;
+    // The slower waits longer and the faster keeps its own pace, or a big lead would bank several
+    // turns at once and the slower would never be dealt one.
+    const float turns = std::min<float>(1 + lead * lead, kSpeedTurnsMax);
+    const float slower = std::max(as, bs) / turns;
+    // A clog is a share of its turns and not of its speed, which a small lead would swallow.
+    const auto clogged = [](const Combatant& c, float pace) {
+        return pace * static_cast<float>(100 - c.clogPct) / 100;
+    };
+    return {clogged(a, as >= bs ? as : slower), clogged(b, bs >= as ? bs : slower)};
 }
 
 } // namespace mal

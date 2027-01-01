@@ -70,10 +70,10 @@ goes over each line's fighting identity: all five have been through it, and thei
 still being refined with the owner. Decide each on how it plays and not on its win rate. Numbers wait for a single balance pass at the end,
 once every design change is in: all five lines are untuned until then, and so is the gap between the
 lines while young. **No release until it is done.** Left failing on purpose for that pass, and not to
-be worked around: `test_wild_encounter_challenge_buff` and `test_a_wild_fight_settles_the_whole_pet` (a young Ransomware pet is too hard to hurt),
-`test_gauntlet_carries_its_rounds_and_is_dropped_when_it_ends` (a fresh Phishlet now clears it),
+be worked around: `test_gauntlet_carries_its_rounds_and_is_dropped_when_it_ends` (a fresh Phishlet now clears it),
 `test_flag_fight_ends_with_its_pet` (a young Ransomware pet now wins that duel), and the
-golden walks `chord`, `lists` and `idle`. | The method is MAINTENANCE's game design panel; `content_passives.h`,
+golden walks `chord`, `lists` and `idle`. Also for it: a Speed mod gives 7 to 18 points where a level
+gives one, which no curve can make fair. | The method is MAINTENANCE's game design panel; `content_passives.h`,
 `content_moves.cpp`, `LINE_MOVE_IDENTITIES.md`. | L | With the owner, a line at a time. |
 
 **One move per line that only the arena teaches.** A pet knows every move of its line from hatching,
