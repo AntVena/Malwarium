@@ -72,7 +72,7 @@ once every design change is in: all five lines are untuned until then, and so is
 lines while young. **No release until it is done.** Left failing on purpose for that pass, and not to
 be worked around: `test_gauntlet_carries_its_rounds_and_is_dropped_when_it_ends` (a fresh Phishlet now clears it),
 `test_flag_fight_ends_with_its_pet` (a young Ransomware pet now wins that duel), and the
-golden walks `chord`, `lists` and `idle`. Also for it: a Speed mod gives 7 to 18 points where a level
+golden walks `chord`, `lists` and `idle`. Also for it: a Speed mod gives 3 to 18 points where a level
 gives one, which no curve can make fair. | The method is MAINTENANCE's game design panel; `content_passives.h`,
 `content_moves.cpp`, `LINE_MOVE_IDENTITIES.md`. | L | With the owner, a line at a time. |
 
