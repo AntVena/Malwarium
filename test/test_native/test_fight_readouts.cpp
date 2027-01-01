@@ -245,6 +245,24 @@ void test_fight_shield_shows_the_con() {
     }
 }
 
+// --- Gate: a sleeper waking is said over the pet that sat still ---
+void test_fight_a_sleeper_says_it_woke() {
+    for (const bool mine : {true, false}) {
+        Bout b;
+        Combatant& trojan = mine ? b.player : b.enemy;
+        Combatant& quiet = mine ? b.enemy : b.player;
+        trojan = mkCombatant(content(), "TROJAN", 400, 20, {"sleeper_dropper"});
+        quiet = mkCombatant(content(), "QUIET", 400, 20, {"checksum_guard"});
+        Combat c = b.fight();
+        CHECK(stepUntil(c, [](const Combat& f) { return f.lastSleeperWoke().happened; }));
+        CHECK(c.lastSleeperWoke().onPlayer != mine);
+        b.v.hitBeat = 1;
+        int x = 0;
+        CHECK(finds(b.draw(c), "SLEEPER", palColor(Pal::WARN), &x));
+        CHECK((x > kActiveW / 2) == mine);
+    }
+}
+
 // --- Gate: a move a ransom holds is named as it goes, and marked where moves are listed ---
 void test_fight_a_held_move_says_so() {
     for (const bool mine : {true, false}) {

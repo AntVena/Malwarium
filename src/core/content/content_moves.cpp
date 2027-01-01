@@ -303,25 +303,27 @@ const MoveDef kMoves[] = {
                "Detonates in the seams: strips {stripDef} DEF for the fight, more with Power, then "
                "strikes.")
         .forLine("trojan").strips(12),
-    attackMove("rootkit_rupture", "Rootkit-Rupture", 34, Stage::Daemon,
-               "Ruptures from ring 0: strips {stripDef} DEF for the fight, more with Power, then "
-               "strikes.")
-        .forLine("trojan").strips(18),
+    // The deepest strip and not the hardest hit: how far in the pet is decides what it is worth.
+    attackMove("rootkit_rupture", "Rootkit-Rupture", 24, Stage::Daemon,
+               "From ring 0: strips {stripDef} DEF for the fight, {perMark} more for each Backdoor "
+               "mark, then strikes.")
+        .forLine("trojan").strips(10, 7),
 
     // --- TROJAN, defend: arms a trap that throws the next hit back
-    // Each one sprung is a mark toward the Backdoor (content_passives.h).
+    // Each does one thing best, so the first one learned keeps its slot: Logic-Bomb throws back the
+    // most, Sandbox-Snare helps the attacks, and Killswitch is the quick way to the Backdoor.
     braceMove("logic_bomb", "Logic-Bomb", 0, Stage::Process,
               "Arms a trap: the next hit throws back {reflect}% of itself, and all your defenses "
               "stopped.")
         .forLine("trojan").armsTrap(20),
     braceMove("sandbox_snare", "Sandbox-Snare", 0, Stage::Script,
-              "A deeper trap: the next hit throws back {reflect}% of itself, and all your defenses "
-              "stopped.")
-        .forLine("trojan").armsTrap(30),
+              "Arms a trap: the next hit strips {stripDef} DEF off whoever threw it, more with Power, "
+              "and throws {reflect}% of itself back.")
+        .forLine("trojan").armsTrap(15).strips(12),
     braceMove("killswitch", "Killswitch", 0, Stage::Daemon,
-              "The deadliest trap: the next hit throws back {reflect}% of itself, and all your "
-              "defenses stopped.")
-        .forLine("trojan").armsTrap(45),
+              "Arms a trap worth {marks} Backdoor marks. The next hit throws back {reflect}% of "
+              "itself, and all your defenses stopped.")
+        .forLine("trojan").armsTrap(10).marks(2),
 
     // --- WORM, attack: a weak swing that leaves a copy on the rival
     // The copies are where a worm's damage comes from. The first row still beats Quick Jab, and its
@@ -357,8 +359,9 @@ const MoveDef kMoves[] = {
     // --- PURE RIDERS: no damage, so nothing can stand in front of the effect
     // Every defence works by eating damage (combat.h). Rot stacks on recast, so it starts low.
     attackMove("sleeper_dropper", "Sleeper-Dropper", 0, Stage::Script,
-               "Leaves another payload behind and walks away - +{dot} a turn, for {dotTurns}.")
-        .forLine("trojan").rots(4, 6),
+               "Rots for {dot} a turn, for {dotTurns}. If they take a turn without hitting: the same "
+               "again, and a Backdoor mark.")
+        .forLine("trojan").rots(4, 6).waitsForAQuietTurn(),
     attackMove("cycle_leech", "Cycle-Leech", 0, Stage::Script,
                "Eats more of the host's idle cycles - +{dot} a turn, for {dotTurns}.")
         .forLine("worm").rots(3, 6),

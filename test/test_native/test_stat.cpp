@@ -269,7 +269,7 @@ void test_every_move_rider_is_in_its_readout() {
         &MoveDef::hardenOnHit,      &MoveDef::trustGain,
         &MoveDef::bubbleMendPct,    &MoveDef::bubbleThickPct,
         &MoveDef::bubbleSooner,     &MoveDef::bubbleDot,           &MoveDef::bubbleDotTurns,
-        &MoveDef::trapReflectPct,   &MoveDef::stripDefense,        &MoveDef::replicaSpawn,
+        &MoveDef::trapReflectPct,   &MoveDef::stripDefense, &MoveDef::stripPerMark,        &MoveDef::replicaSpawn,
         &MoveDef::speedRefundPct,
         &MoveDef::scrambleTurns,
         &MoveDef::ransomCashPct,    &MoveDef::tearDownPct,
@@ -292,6 +292,8 @@ void test_every_move_rider_is_in_its_readout() {
         CHECK(readoutHas(m, "ARMS RANSOM") == (m.armsRansom != 0));
         CHECK(readoutHas(m, "REPLAY") == m.replays);
         CHECK(readoutHas(m, "X TRUST") == m.reels);
+        CHECK(readoutHas(m, "SLEEPER") == m.sleeps);
+        CHECK(readoutHas(m, "MARKS") == (m.trapMarks > 1));
         CHECK(readoutHas(m, "NEXT TAKE X2") == m.doublesCon);
         CHECK(readoutHas(m, "CHANNEL") == (m.channelTurns > 1));
         CHECK(readoutHas(m, "PASSES SHIELDS") == moveIsPureRider(m));

@@ -54,6 +54,12 @@ struct ChimeraBorn {
     bool onPlayer = false;   // whose pet it is (Combat's slot, not the seat)
 };
 
+// A Trojan's sleeper that woke last turn, over whoever had sat still.
+struct SleeperWoke {
+    bool happened = false;
+    bool onPlayer = false;   // whose turn it was (Combat's slot, not the seat)
+};
+
 // A con whose bubble broke last turn.
 struct FoundOut {
     bool happened = false;
@@ -157,6 +163,7 @@ public:
     const WormKill& lastWormKill() const { return lastWormKill_; }
     const Provoked& lastProvoked() const { return lastProvoked_; }
     const ChimeraBorn& lastChimeraBorn() const { return lastChimeraBorn_; }
+    const SleeperWoke& lastSleeperWoke() const { return lastSleeperWoke_; }
     const Backlash& lastBacklash() const { return lastBacklash_; }
     const FoundOut& lastFoundOut() const { return lastFoundOut_; }
     // Turns running by the same actor. For pacing only (Fight::beatsForTurn).
@@ -220,7 +227,9 @@ private:
     int capAndSplit(Combatant& actor, Combatant& target, int dmg, int moveIdx);
     int soakShieldPool(Combatant& target, int dmg);
     void drainShield(Combatant& c, int by);   // every way a bubble shrinks
-    static void markBackdoor(Combatant& trojan);
+    static void markBackdoor(Combatant& trojan, int marks);
+    static void bareArmour(const Combatant& by, Combatant& target, const MoveDef& mv);
+    void wakeSleeper(Combatant& actor, Combatant& trojan);
     void stripArmour(Combatant& actor, Combatant& target, const MoveDef& mv);
     int springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int baseDmg);
     bool holdForRansom(Combatant& actor, Combatant& target, int dmg);
@@ -302,6 +311,8 @@ private:
     WormKill lastWormKill_;
     Provoked lastProvoked_;
     ChimeraBorn lastChimeraBorn_;
+    SleeperWoke lastSleeperWoke_;
+    bool lastWasRider_ = false;   // the last attack had no damage in it
     Backlash lastBacklash_;
     FoundOut lastFoundOut_;
 };

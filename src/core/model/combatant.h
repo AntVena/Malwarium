@@ -208,6 +208,7 @@ struct Combatant {
     // Armed Trojan traps. An incoming attack springs the top one.
     const MoveDef* trojanTraps[kTrojanTrapCap] = {};
     int trojanTrapCount = 0;
+    const MoveDef* sleeper = nullptr;   // waiting for the rival to take a turn without hitting
     int backdoorMarks = 0;      // toward kBackdoorMarks, on the Trojan
 
     // Worm replicas, packed: a dead one is swapped out, which frees its slot.

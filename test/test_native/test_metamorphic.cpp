@@ -226,6 +226,7 @@ void test_mutation_engine_counts_effects_not_moves() {
     adds(&MoveDef::channelTurns, 2);
     adds(&MoveDef::chainNextId, "ma");
     adds(&MoveDef::doublesCon, true);
+    adds(&MoveDef::sleeps, true);
     for (int MoveDef::*rider :
          {&MoveDef::armorPiercePct, &MoveDef::lockTurns, &MoveDef::dotDamage,
           &MoveDef::stealPowerPct, &MoveDef::stealDefensePct, &MoveDef::stealMaxHpPct,

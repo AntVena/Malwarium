@@ -269,7 +269,7 @@ void test_trojan_combat() {
             c.step();
             if (c.lastBacklash().from == Backlash::From::Trap) cost = c.lastBacklash().cost;
         }
-        CHECK(c.player().trojanTrapCount == 0 && c.player().backdoorMarks == 1);
+        CHECK(c.player().trojanTrapCount == 0 && c.player().backdoorMarks == r.move("killswitch")->trapMarks);
         return cost;
     };
     CHECK(thrownAfter("quick_jab") > 0);

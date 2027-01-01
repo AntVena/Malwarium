@@ -60,7 +60,7 @@ constexpr int kPhishRegrowTurns = 3;      // of the pet's own turns, before Prox
 constexpr int kPhishUpgradeCap = 3;       // how many casts of one defend count
 
 // --- Trojan: Backdoor ---------------------------------------------------------
-// The rival lets it in: each trap a hit springs is a mark, and so is each strip that finds no armour
+// The rival lets it in: each trap a hit springs is a mark (MoveDef::trapMarks), and so is each strip that finds no armour
 // left (Combat::stripArmour). At this many the next attack the rival makes lands on the rival itself.
 // No roll, so both sides can see it coming.
 constexpr int kBackdoorMarks = 3;

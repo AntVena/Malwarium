@@ -202,6 +202,7 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
     if (mv->tearDownPct > 0) tearDown(target, mv->tearDownPct);
 
     int dmg = swingDamage(actor, *mv, side);
+    lastWasRider_ = dmg <= 0;
     // A replica that takes the hit ends the turn. The caster is still paid: it dealt damage.
     if (replicaAte(actor, target, *mv, dmg, side)) {
         payCaster(actor, target, *mv, /*dealt=*/dmg);
@@ -244,6 +245,7 @@ void Combat::closeSwing(Combatant& actor, Combatant& target, const MoveDef& mv, 
         if (kind == TurnKind::Strike) dmg += paid;
     }
     applyDeathBlast(actor, target);
+    if (mv.sleeps) actor.sleeper = &mv;
     setLast(mv.displayName, dmg, side, kind);
     applyOnHitRiders(target, mv);
 }
@@ -658,13 +660,20 @@ void Combat::applyRetaliation(Combatant& actor, Combatant& target, int dmg, int 
 // With nothing left to take off, a Trojan is through: it marks the Backdoor, as a sprung trap does.
 void Combat::stripArmour(Combatant& actor, Combatant& target, const MoveDef& mv) {
     if (mv.stripDefense <= 0 || statsFloored(target)) return;
-    if (target.liveDefense() <= 0) markBackdoor(actor);
-    target.defense -= std::max(1, mv.stripDefense * actor.livePower() / 100);
+    const bool bare = target.liveDefense() <= 0;
+    bareArmour(actor, target, mv);
+    if (bare) markBackdoor(actor, 1);
 }
 
-void Combat::markBackdoor(Combatant& trojan) {
+void Combat::bareArmour(const Combatant& by, Combatant& target, const MoveDef& mv) {
+    if (mv.stripDefense <= 0 || statsFloored(target)) return;
+    const int depth = mv.stripDefense + mv.stripPerMark * by.backdoorMarks;
+    target.defense -= std::max(1, depth * by.livePower() / 100);
+}
+
+void Combat::markBackdoor(Combatant& trojan, int marks) {
     if (hasLinePassive(trojan.linePassives, LinePassive::Backdoor))
-        trojan.backdoorMarks = std::min(kBackdoorMarks, trojan.backdoorMarks + 1);
+        trojan.backdoorMarks = std::min(kBackdoorMarks, trojan.backdoorMarks + marks);
 }
 
 // The top trap spends itself on the hit and throws back what the pet was spared, through the
@@ -673,12 +682,14 @@ int Combat::springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int b
     if (baseDmg <= 0 || target.trojanTrapCount <= 0) return dmg;
     const MoveDef* trap = target.trojanTraps[--target.trojanTrapCount];
     dmg = dmg * (100 - trap->trapReflectPct) / 100;
+    // First, so what it throws lands on the pet it just bared. The trap's own marks are all it pays.
+    bareArmour(target, actor, *trap);
     // Prowlware can leave more than it began with, which nothing stopped.
     const int spared = std::max(0, baseDmg - dmg);
     const int thrown = defendedDamage(spared, actor.liveDefense());
     actor.health -= thrown;
     lastBacklash_ = {Backlash::From::Trap, thrown};
-    markBackdoor(target);
+    markBackdoor(target, trap->trapMarks);
     return dmg;
 }
 
@@ -840,6 +851,19 @@ void Combat::resolveTurn(Combatant& actor, Combatant& target, Side side) {
         takeCast(actor, target, side);
     }
     handOver(actor, target);
+    wakeSleeper(actor, target);
+}
+
+// A rival too careful to spring a trap has this coming. What would not spring one is no hit here
+// either: a wind-up, a brace, a cast with no damage in it.
+void Combat::wakeSleeper(Combatant& actor, Combatant& trojan) {
+    const bool hit = lastWasStrike() && !lastWasRider_;
+    if (!trojan.sleeper || hit || lastKind_ == TurnKind::Backfire) return;
+    const MoveDef& mv = *trojan.sleeper;
+    trojan.sleeper = nullptr;
+    stackDot(actor, mv.dotDamage * (100 - actor.mods.mag(ModEffect::FaradayCut)) / 100, mv.dotTurns);
+    markBackdoor(trojan, 1);
+    lastSleeperWoke_ = {/*happened=*/true, /*onPlayer=*/&actor == &player_};
 }
 
 void Combat::takeCast(Combatant& actor, Combatant& target, Side side) {
@@ -1111,6 +1135,8 @@ void Combat::takeTurn(Side side) {
     lastProvoked_ = {};
     lastChimeraBorn_ = {};
     lastBacklash_ = {};
+    lastSleeperWoke_ = {};
+    lastWasRider_ = false;
     lastFoundOut_ = {};
     // How many turns this side has now taken in a row: a longer run plays quicker (fight.h).
     const bool byPlayer = side == Side::Player;

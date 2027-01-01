@@ -69,10 +69,15 @@ struct MoveDef {
     // 1 on a Defend that arms a trap (up to kTrojanTrapCap) instead of bracing. The next hit springs
     // one and spends it.
     int trapArm = 0;
+    int trapMarks = 1;        // what one sprung is worth toward the Backdoor
     int trapReflectPct = 0;   // % of the hit thrown back, on top of all the wearer's defences stopped
     // DEF an attack takes off its target for the fight, before it lands. Scaled by Power, and it goes
-    // below zero.
+    // below zero. On a trap, off whoever springs it.
     int stripDefense = 0;
+    int stripPerMark = 0;     // and this much more for each Backdoor mark its caster has
+    // An attack that leaves something waiting: at the end of the first turn the rival takes without
+    // hitting, its rot lands again and it is a mark. One waits at a time.
+    bool sleeps = false;
 
     // --- Worm replication track (Worm line) --------------------------------------
     // 1 on a row that leaves a copy in one of the caster's free slots (kWormReplicaSlots): an Attack
@@ -174,7 +179,13 @@ struct MoveDef {
         trapReflectPct = reflectPct;
         return *this;
     }
-    constexpr MoveDef& strips(int defense) { stripDefense = defense; return *this; }
+    constexpr MoveDef& strips(int defense, int perMark = 0) {
+        stripDefense = defense;
+        stripPerMark = perMark;
+        return *this;
+    }
+    constexpr MoveDef& marks(int count) { trapMarks = count; return *this; }
+    constexpr MoveDef& waitsForAQuietTurn() { sleeps = true; return *this; }
     constexpr MoveDef& spawnsAttacker(int powerPct) {
         replicaSpawn = 1;
         replicaPowerPct = powerPct;

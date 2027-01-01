@@ -196,6 +196,8 @@ EffectText effectText(const MoveDef& d) {
         {"thicker", d.bubbleThickPct},
         {"reflect", d.trapReflectPct},
         {"stripDef", d.stripDefense},
+        {"perMark", d.stripPerMark},
+        {"marks", d.trapMarks},
         {"replicaPower", d.replicaPowerPct},
         {"replicaHealth", d.replicaHealthPct},
     };
@@ -462,7 +464,10 @@ SpecRows specRows(const MoveDef& d) {
     if (d.bubbleDot) s.add("BUBBLE ROT", "%dx%d", d.bubbleDot, d.bubbleDotTurns);
     if (d.stealDefensePct) s.add("SIPHON DEF", "%d%%", d.stealDefensePct);
     if (d.trapArm) s.add("REFLECT", "%d%%", d.trapReflectPct);
+    if (d.trapArm && d.trapMarks > 1) s.add("MARKS", "%d", d.trapMarks);
     if (d.stripDefense) s.add("STRIPS DEF", "%d", d.stripDefense);
+    if (d.stripPerMark) s.add("PER MARK", "%+d", d.stripPerMark);
+    if (d.sleeps) s.flag("SLEEPER");
     // Named for the sort it spawns, with only the number that sort uses. Both are shares of the
     // parent.
     if (d.replicaSpawn) {

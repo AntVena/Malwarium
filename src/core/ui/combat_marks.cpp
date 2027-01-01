@@ -139,14 +139,11 @@ static void drawSeatPopup(Framebuffer& fb, const CombatFrame& f, StageSeat seat,
     drawText(fb, x, y, dmg, palColor(held ? Pal::CALM : swarmed ? Pal::ACCENT : Pal::HOT));
 }
 
-// A con whose bubble just broke, a line above any damage: the hit that broke it may have been
-// soaked whole.
-static void drawFoundOut(Framebuffer& fb, const CombatFrame& f) {
-    const FoundOut& found = f.combat.lastFoundOut();
+// A word over one of the heads, a line above any damage, which may belong to the same turn.
+static void drawCallout(Framebuffer& fb, const CombatFrame& f, bool onPlayer, const char* word) {
     const int rise = damagePopRise(f.v.hitBeat);
-    if (!found.happened || rise < 0) return;
-    const StageSeat seat = found.onPlayer != f.flip ? StageSeat::Local : StageSeat::Rival;
-    const char* const word = found.covered ? "NOT ME" : "FOUND OUT";
+    if (rise < 0) return;
+    const StageSeat seat = onPlayer != f.flip ? StageSeat::Local : StageSeat::Rival;
     const int w = textWidth(word);
     const int x = std::max(kMargin, std::min(kActiveW - kMargin - w,
                                              bandOf(f.stage, seat).midX() - w / 2));
@@ -171,7 +168,11 @@ static void drawHeldMove(Framebuffer& fb, const CombatFrame& f) {
 }
 
 void drawDamagePopup(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {
-    drawFoundOut(fb, f);
+    // A con whose bubble broke, and a sleeper that got tired of waiting.
+    const FoundOut& found = f.combat.lastFoundOut();
+    if (found.happened) drawCallout(fb, f, found.onPlayer, found.covered ? "NOT ME" : "FOUND OUT");
+    const SleeperWoke& woke = f.combat.lastSleeperWoke();
+    if (woke.happened) drawCallout(fb, f, woke.onPlayer, "SLEEPER");
     drawHeldMove(fb, f);
     for (const StageSeat seat : {StageSeat::Local, StageSeat::Rival})
         drawSeatPopup(fb, f, seat, c.at(seat).hitBeat);

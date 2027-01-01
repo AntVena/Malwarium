@@ -307,6 +307,69 @@ void test_a_strip_bares_the_target_first() {
     CHECK(swing(mv, [](Combatant&, Combatant& t) { t.ransomArmed = true; }).enemy().defense == -50);
 }
 
+// What sets one trap apart from another: what it takes off the striker, and what it is worth.
+void test_a_trap_can_strip_or_count_twice() {
+    static MoveDef snare, kill;
+    snare = defend(0).armsTrap(0).strips(20);
+    kill = defend(0).armsTrap(0).marks(2);
+    const Setup snared = [](Combatant& a, Combatant& t) {
+        t.linePassives = linePassives(LinePassive::Backdoor);
+        t.trojanTraps[t.trojanTrapCount++] = &snare;
+        t.powerMultPct = 200;
+        a.defense = 0;
+    };
+    const Combat c = swing(attack(100), snared);
+    CHECK(c.player().defense == -40);                     // by its owner's Power
+    CHECK(c.enemy().backdoorMarks == 1);                  // bare or not, it is one trap
+    const Setup killed = [](Combatant&, Combatant& t) {
+        t.linePassives = linePassives(LinePassive::Backdoor);
+        t.trojanTraps[t.trojanTrapCount++] = &kill;
+        t.trojanTraps[t.trojanTrapCount++] = &kill;
+    };
+    CHECK(swing(attack(10), killed).enemy().backdoorMarks == 2);
+    CHECK(swing(attack(10), killed, 2).enemy().backdoorMarks == kBackdoorMarks);
+}
+
+// The further in, the deeper the strip.
+void test_a_strip_can_deepen_with_the_marks() {
+    const MoveDef deep = attack(10).strips(10, 5);
+    CHECK(swing(deep).enemy().defense == -10);
+    CHECK(swing(deep, [](Combatant& a, Combatant&) {
+        a.linePassives = linePassives(LinePassive::Backdoor);
+        a.mods.arm(ModEffect::BackdoorFoothold, 2);
+    }).enemy().defense == -20);
+}
+
+// A sleeper rots at once, and again with a mark when the rival takes a turn without hitting.
+void test_a_sleeper_waits_for_a_quiet_turn() {
+    static const MoveDef drop = attack(0).rots(4, 6).waitsForAQuietTurn();
+    static MoveDef slow = attack(10);
+    slow.channelTurns = 2;
+    const auto then = [](const MoveDef& theirs, int stunned, int turns) {
+        Combatant a = fighter(drop, 50), t = fighter(theirs, 50);
+        a.linePassives = linePassives(LinePassive::Backdoor);
+        t.lockedTurnsLeft = stunned;
+        Combat c;
+        c.begin(a, t, {Combat::Stakes::Safe, 1});
+        for (int i = 0; i < turns; ++i) c.step();
+        return c;
+    };
+    CHECK(then(kIdle, 0, 1).enemy().dotPerTurn == 4 && then(kIdle, 0, 1).player().sleeper == &drop);
+    static const MoveDef hit = attack(10);
+    static const MoveDef rider = attack(0).rots(1, 2);    // an attack with no hit in it
+    for (const MoveDef* quiet : {&kIdle, static_cast<const MoveDef*>(&slow), &rider}) {
+        const Combat woke = then(*quiet, 0, 2);
+        CHECK(woke.lastSleeperWoke().happened && !woke.lastSleeperWoke().onPlayer);
+        CHECK(woke.enemy().dotPerTurn == 8 && woke.player().backdoorMarks == 1);
+        CHECK(!woke.player().sleeper);
+    }
+    // One that swings, or had no turn to take, leaves it asleep.
+    for (const Combat& c : {then(hit, 0, 2), then(kIdle, 1, 2)}) {
+        CHECK(!c.lastSleeperWoke().happened && c.player().sleeper == &drop);
+        CHECK(c.player().backdoorMarks == 0 && c.enemy().dotPerTurn == 4);
+    }
+}
+
 // A strip that finds no armour left is a mark toward the Backdoor, hardened armour included, and
 // only for the line that has a door.
 void test_a_strip_on_a_bare_rival_marks_the_backdoor() {

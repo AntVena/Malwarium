@@ -95,8 +95,15 @@ rival has put into Defense, the more a trap is worth.
 **The self-hit is the rival's: its Power, its armour, its riders.** So the scariest rival is the one
 it answers best. It works after a wind-up, so a charged blow is a gift.
 
+**No trap is a bigger one of another.** Logic-Bomb throws back the most, Sandbox-Snare bares whoever
+springs it, and Killswitch is two marks. The attacks split the same way: Payload-Puncture hits hardest,
+and Rootkit-Rupture strips deeper the further in the pet already is. Size alone would retire each move
+the day the next one unlocked.
+
 **What it is weak to is a rival that seldom attacks.** That is meant, and an open door waits for an
-attack too. The strip carries that fight.
+attack too. The strip carries that fight, and Sleeper-Dropper answers a little of it: it rots now, and
+again with a mark if the rival takes a turn without hitting. It keeps the rot because a turn spent only
+on something that may never go off is a turn wasted.
 
 **Beside Ransomware**, which also makes the rival pay: that line builds its own armour and waits for
 one payment, this one breaks the rival's and answers each hit as it lands. Keep them apart there.
