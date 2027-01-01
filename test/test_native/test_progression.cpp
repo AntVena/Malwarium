@@ -716,6 +716,41 @@ void test_explore_subarea_ramp() {
     CHECK(win[0] - win[kExplSubAreas - 1] >= 25);     // a real climb, not a flat line
 }
 
+// Past the first area a wild is a fight and not a formality: final-stage pets of its level, points
+// spread and every slot full, lose a real share at the deep end and are never walled out. Averaged
+// over the whole stage, since one line's best wall says nothing about the next.
+void test_a_wild_can_beat_a_pet_of_its_level() {
+    ContentRegistry r = ContentRegistry::embedded();
+    constexpr int kDeep = kSubAreasPerArea - 1;
+    constexpr int kFirstGrownArea = 3;   // where a pet of the area's level is at its last stage
+    for (int a = kFirstGrownArea; a < kAreaCount; ++a) {
+        const int each = ladderBandCentre(a, kDeep) / kLevelStatCount;
+        const int points[kLevelStatCount] = {each, each, each, each};
+        int won = 0, sets = 0;
+        for (const CreatureDef* pet : r.allCreatures()) {
+            if (pet->stage != Stage::Daemon) continue;
+            MoveLoadout kit;
+            for (int slot = 0; slot < kMaxMoveSlots; ++slot)
+                for (const MoveDef* m : r.allMoves())
+                    if (m->line && moveAllowedForLine(*m, pet->line) && !kit.owns(m->id) &&
+                        m->kind == pet->slotKinds[slot]) {
+                        kit.grant(m->id);
+                        kit.equip(slot, m->id);
+                        break;
+                    }
+            Combatant c = makePlayerCombatant(r, *pet, kit, ModSlots::starting());
+            applyLevelStatPoints(c, points);
+            for (int v = 0; v < kWildMalbeastVariants; ++v, ++sets) {
+                CombatEnemy e = wildMalbeastIn(a, v);
+                applyWildSubAreaRamp(e, a, kDeep);
+                won += wildWinPct(c, e, r);
+            }
+        }
+        CHECK(won < 95 * sets);
+        CHECK(won > 40 * sets);
+    }
+}
+
 // Line-identity combat -------------------------
 
 // Line-gating: a move is learnable/equippable iff generic (no line) or same line.

@@ -251,7 +251,7 @@ Per `src/core/content/CONTENT_STANDARD.md` rule 2: a magnitude used by every are
 tunable, not a per-row duplicate. Boss Health/speed scaling
 (`kSubBossHealthBase/Step`/`kSubBossSpeedBase`) and the stat points its level pays
 (`payAuthoredLevels`), the mod rarity-drop-weight ladder
-(`kModRarityWeight`), and the wild sub-area ramp (`kWildClimbLastPct` and the spread beside it, `enemy_scaling.cpp`'s
+(`kModRarityWeight`), and the wild sub-area ramp (`kWildClimbLastPct`, `kWildAreaBodyPct` and the spread beside them, `enemy_scaling.cpp`'s
 `applyWildSubAreaRamp`), and the level band every ladder enemy sits in (`kBand*`,
 `applyLevelBand`) all read the SAME formula for every area, keyed only by that area's
 own `tier`/index: they live in `tunables.h`/`enemy_scaling.cpp` and are not duplicated per area.

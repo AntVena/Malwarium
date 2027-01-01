@@ -12,7 +12,8 @@
 namespace mal {
 
 // Stands wildMalbeast()'s baseline up at a rung: stamps the rung's band centre as `level`
-// (applyLevelBand moves it to the pet), pays it that rung's stats, and gives it the AREA's own
+// (applyLevelBand moves it to the pet), pays it that rung's stats, its levels and its area's size
+// (payAuthoredLevels, kWildAreaBodyPct), and gives it the AREA's own
 // moves (AreaDef::wildAttackMoveId, and wildDefendMoveId from kWildAreaDefendSub). wildMalbeast()
 // is keyed by tier, which areas share, so this is where an area is itself.
 void applyWildSubAreaRamp(CombatEnemy& e, int areaIdx, int sub);
@@ -41,7 +42,7 @@ int bandedLevel(int centre, int petLevel);
 void applyLevelBand(CombatEnemy& e, int petLevel, const uint32_t* roll);
 
 // An authored fighter's own stat points: one for each level past the first area's, even across the
-// four, so a boss is worth the level it shows.
+// four, so a fighter is worth the level it shows.
 void payAuthoredLevels(CombatEnemy& e);
 
 // --- The endless zones (content/areas/endless_zone.h) ---

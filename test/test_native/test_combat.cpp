@@ -278,6 +278,8 @@ void test_wild_body_climbs_through_an_area() {
             applyWildSubAreaRamp(first, a, 0);
             applyWildSubAreaRamp(last, a, kSubAreasPerArea - 1);
             for (int i = 0; i < kLevelStatCount; ++i) {
+                CHECK(a == 0 || statOf(last, i) > statOf(first, i));
+                if (a > 0) continue;   // past the first, levels and size ride on the climb
                 CHECK(statOf(first, i) == statOf(base, i));
                 // Rounded to the nearest whole stat, so within half of one of them.
                 const int want2 = statOf(base, i) * (100 + kWildClimbLastPct) * 2 / 100;
@@ -291,10 +293,10 @@ void test_wild_body_spread_closes_through_an_area() {
     CHECK(wildBodySpreadPct(kSubAreasPerArea - 1) ==
           kWildSpreadFirstPct - (kSubAreasPerArea - 1) * kWildSpreadStepPct);
     for (int a = 0; a < kAreaCount; ++a) {
-        int prevDrift = -1;
+        double prevDrift = -1;
         for (int sub = 0; sub < kSubAreasPerArea; ++sub) {
             const int spread = wildBodySpreadPct(sub);
-            long drift = 0;
+            long moved = 0, counted = 0;
             for (uint32_t v = 0; v < kWildMalbeastVariants; ++v) {
                 CombatEnemy base = wildMalbeastIn(a, v);
                 applyWildSubAreaRamp(base, a, sub);
@@ -311,14 +313,16 @@ void test_wild_body_spread_closes_through_an_area() {
                         // A weight may land `spread` off and the rescale may move it a
                         // little further, by at most the spread's own share of the others.
                         CHECK(pct >= 100 - 2 * spread - 10 && pct <= 100 + 2 * spread + 10);
-                        drift += std::abs(pct - 100);
+                        moved += std::abs(pct - 100);
+                        ++counted;
                         sum += pct;
                         ++shares;
                     }
                     CHECK(std::abs(sum - 100 * shares) <= 10 * shares);
                 }
             }
-            // ...and a deeper sub-area's meetings sit closer to the authored body.
+            // ...and a deeper sub-area's meetings sit closer to the authored body, stat for stat.
+            const double drift = static_cast<double>(moved) / counted;
             if (prevDrift >= 0) CHECK(drift < prevDrift);
             prevDrift = drift;
         }

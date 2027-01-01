@@ -333,6 +333,10 @@ constexpr int kBandHalfWidth = 5;
 constexpr int kWildClimbLastPct = 40;
 constexpr int kWildSpreadFirstPct = 30;
 constexpr int kWildSpreadStepPct = 5;
+// By place on the ladder, the last for any deeper: how much of its authored Health and Power a wild
+// brings. It steps up where pets reach their last stage, whose own body outgrows a level's worth of
+// points.
+constexpr int kWildAreaBodyPct[] = {100, 110, 130, 210, 220, 220};
 // The frame every wild of the top roster tier is a zero-sum reshaping of, at the pet's own rates
 // per point. A soaker and a glass cannon cost the same.
 constexpr int kWildBodyFrameHealth = 82;

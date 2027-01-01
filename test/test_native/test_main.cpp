@@ -435,6 +435,7 @@ int g_failures = 0;
     RUN(test_combat_length_in_band)         \
     RUN(test_wild_encounter_challenge_buff) \
     RUN(test_explore_subarea_ramp)          \
+    RUN(test_a_wild_can_beat_a_pet_of_its_level) \
     RUN(test_wild_signature_is_the_creatures_own) \
     RUN(test_line_move_gating)              \
     RUN(test_no_move_says_what_it_cannot_do) \

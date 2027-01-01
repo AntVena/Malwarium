@@ -122,6 +122,11 @@ void applyWildSubAreaRamp(CombatEnemy& e, int areaIdx, int sub) {
     const int climb = 100 + wildBodyClimbPct(sub);
     for (int* stat : body.stat)
         if (*stat > 0) *stat = scaledStat(*stat, climb, 100);
+    payAuthoredLevels(e);
+    constexpr int kLastArea = sizeof(kWildAreaBodyPct) / sizeof(kWildAreaBodyPct[0]) - 1;
+    const int size = kWildAreaBodyPct[std::clamp(areaIdx, 0, kLastArea)];
+    e.maxHealth = scaledStat(e.maxHealth, size, 100);
+    e.powerMultPct = scaledStat(e.powerMultPct, size, 100);
 
     // How hard each rung swings, by the average move: an enemy rotates its kit. A move that
     // winds up lowers that average, so fork_bomb is a boss's and not on the ladder.

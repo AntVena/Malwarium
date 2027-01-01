@@ -69,8 +69,8 @@ the owner. | L | Explore it together before any code. |
 18, 35 and 55, and each line's best build of stats and mods comes out near the others'. Not every build
 has to win: a kit of a line's own moves alone is allowed to be weak, and a young Phishing pet is meant to
 lean on Defense and Speed. Still open: a pet that puts nothing into Speed wins well under half its fights
-against pets built on purpose, on every line but Metamorphic; a Speed mod on that line is worth twice any
-other line mod; and a wild from the third area on loses 99 fights in 100 to a pet of its level. |
+against pets built on purpose, on every line but Metamorphic; and a Speed mod on that line is worth twice
+any other line mod. |
 Play it first, then tune. `tunables.h`, `content_passives.h`, `content_moves.cpp`, `content_mods.cpp`,
 `wild_roster.cpp`. | M | None: normal tuning. |
 
