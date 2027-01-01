@@ -264,6 +264,14 @@ in a Phishing kit.
 
 **The bubble has to outlast a hit or two, or no con ever runs.**
 
+**Getting to the con is what the build is for.** The moves alone leave a young pet thin until Trust has
+climbed, and that is left so: Defense and Speed in its points and mods are how a player covers it. A
+kit made safe without them would be too safe with them.
+
+**The bubble takes what comes back at the pet as well as what is thrown at it.** A sprung trap, a bitten
+copy or a thorn wears it down and can break it, which is the answer a Trojan or a Worm has to this line.
+Corruption goes past it, and is the answer to a bubble nobody can break.
+
 **Safe or paid, and never both.** A rival that cannot break the bubble is no reason to get stronger, so
 one mended past the size of a new one pays nothing until it is worn back down. Mending is a choice to
 hide.

@@ -408,10 +408,7 @@ bool Combat::replicaAte(Combatant& actor, Combatant& target, const MoveDef& mv, 
     }
     const int bite = defendedDamage(
         bitten * kWormDefenderBitePctByStage[stageIndex(target.stage)] / 100, actor.liveDefense());
-    if (bite > 0) {
-        actor.health -= bite;
-        lastBacklash_ = {Backlash::From::Swarm, bite};
-    }
+    if (bite > 0) lastBacklash_ = {Backlash::From::Swarm, hurt(actor, bite)};
     if (target.mods.mag(ModEffect::CopyThorns) > 0) prick(actor, target);
     buryReplicas(target, side == Side::Enemy);
     setLast(mv.displayName, dmg - left, side, TurnKind::SwarmedStrike);
@@ -577,10 +574,18 @@ int Combat::soakShieldPool(Combatant& target, int dmg) {
     return dmg - soaked;
 }
 
+// Damage that is not a swing: what comes back at an attacker, or comes due. A bubble soaks it like any
+// other. Rot is the exception, and is never sent through here. Returns what reached the Health.
+int Combat::hurt(Combatant& c, int dmg) {
+    const int landed = soakShieldPool(c, dmg);
+    c.health -= landed;
+    return landed;
+}
+
 // Deadman Switch (mod), once a fight. If both go down it is a Win (checkOutcome).
 void Combat::applyDeathBlast(Combatant& actor, Combatant& target) {
     if (target.health <= 0 && target.mods.spend(ModEffect::DeathBlast))
-        actor.health -= target.mods.mag(ModEffect::DeathBlast);
+        hurt(actor, target.mods.mag(ModEffect::DeathBlast));
 }
 
 void Combat::applyCrewOnHit(Combatant& actor, int dmg) {
@@ -687,15 +692,15 @@ void Combat::layTrojanTrap(Combatant& actor, const MoveDef& mv) {
 // What the target deals back for being hit. `dmg` is what landed and `wallAbsorbed` what its wall
 // ate, and it is paid for each.
 void Combat::applyRetaliation(Combatant& actor, Combatant& target, int dmg, int wallAbsorbed) {
-    actor.health -= wallAbsorbed * target.backscatterPct / 100;   // Defence T3
+    hurt(actor, wallAbsorbed * target.backscatterPct / 100);   // Defence T3
     if (dmg > 0) prick(actor, target);
 }
 
 void Combat::prick(Combatant& actor, const Combatant& target) {
-    actor.health -= std::max(0, target.mods.mag(ModEffect::Thorns));   // Honeytoken
+    hurt(actor, target.mods.mag(ModEffect::Thorns));   // Honeytoken
     // Tripwire: the same, while critically low, on top of any Honeytoken.
     if (healthPct(target) <= target.mods.mag2(ModEffect::ConditionalThorns))
-        actor.health -= target.mods.mag(ModEffect::ConditionalThorns);
+        hurt(actor, target.mods.mag(ModEffect::ConditionalThorns));
 }
 
 // Before the hit is weighed, so the strike lands on what it just bared. The one thing beside a siphon
@@ -732,9 +737,8 @@ int Combat::springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int b
     bareArmour(target, actor, *trap);
     // Prowlware can leave more than it began with, which nothing stopped.
     const int spared = std::max(0, baseDmg - dmg);
-    const int thrown = defendedDamage(spared, actor.liveDefense());
-    actor.health -= thrown;
-    lastBacklash_ = {Backlash::From::Trap, thrown};
+    lastBacklash_ = {Backlash::From::Trap,
+                     hurt(actor, defendedDamage(spared, actor.liveDefense()))};
     markBackdoor(target, trap->trapMarks);
     return dmg;
 }
@@ -801,8 +805,7 @@ int Combat::collectRansom(Combatant& actor, Combatant& target, int pct) {
     target.health -= paid;
     lastBacklash_.from = Backlash::From::Ransom;
     if (target.health <= 0) return paid;
-    lastBacklash_.cost = soakShieldPool(actor, throughArmour(actor, due));
-    actor.health -= lastBacklash_.cost;
+    lastBacklash_.cost = hurt(actor, throughArmour(actor, due));
     return paid;
 }
 
@@ -941,9 +944,8 @@ void Combat::takeCast(Combatant& actor, Combatant& target, Side side) {
 bool Combat::payTurnStartDebts(Combatant& actor, Side side) {
     // Load Balancer's share of an earlier hit. A fatal one ends the turn.
     if (ModState* lb = actor.mods.find(ModEffect::LoadBalance); lb && lb->pending > 0) {
-        const int due = lb->pending;
+        const int due = hurt(actor, lb->pending);
         lb->pending = 0;
-        actor.health -= due;
         if (actor.health <= 0) {
             setLast("OVERLOAD", due, side, TurnKind::Plain);
             return true;

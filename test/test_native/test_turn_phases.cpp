@@ -894,6 +894,43 @@ void test_a_speed_lead_pays_its_square() {
     CHECK(theirs >= 9 && theirs <= 11);
 }
 
+// A bubble takes what comes back at the pet, and what comes due, as it takes a hit. Corruption it
+// does not touch.
+void test_a_bubble_soaks_what_comes_back_but_not_rot() {
+    const MoveDef blow = attack(100);
+    MoveDef trap = kIdle;
+    trap.trapReflectPct = 50;
+    const auto struck = [&](int bubble, auto&& arrange) {
+        Combatant a = fighter(blow, 100), t = fighter(kIdle, 1);
+        a.shieldHp = bubble;
+        arrange(a, t);
+        Combat c;
+        c.begin(a, t, {Combat::Stakes::Safe, 1});
+        c.step();
+        return c;
+    };
+    const auto spared = [&](auto&& arrange) {
+        const Combat open = struck(0, arrange), hidden = struck(1000, arrange);
+        const int cost = open.player().maxHealth - open.player().health;
+        CHECK(cost > 0);
+        CHECK(hidden.player().shieldHp == 1000 - cost);
+        return hidden.player().health == hidden.player().maxHealth;
+    };
+    CHECK(spared([&](Combatant&, Combatant& t) { t.trojanTraps[t.trojanTrapCount++] = &trap; }));
+    CHECK(spared([](Combatant&, Combatant& t) {
+        t.stage = Stage::Daemon;
+        for (WormReplica& r : t.wormReplicas) r = {true, 500, 500, 0};
+        t.wormReplicaCount = kWormReplicaSlots;
+    }));
+    CHECK(spared([](Combatant&, Combatant& t) { t.mods.arm(ModEffect::Thorns, 4); }));
+
+    const Combat rot = struck(1000, [](Combatant& a, Combatant&) {
+        a.dotPerTurn = 7;
+        a.dotTurnsLeft = 3;
+    });
+    CHECK(rot.player().shieldHp == 1000 && rot.player().health == rot.player().maxHealth - 7);
+}
+
 void test_attackers_clog_the_rival() {
     const auto clogged = [](int attackers, int defenders, bool floored) {
         Combatant a = fighter(kIdle, 100), t = fighter(kIdle, 100);

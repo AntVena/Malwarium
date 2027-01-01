@@ -284,7 +284,7 @@ const MoveDef kMoves[] = {
         .forLine("phishing").gainsTrust(1),
     attackMove("spear_strike", "Spear-Strike", 18, Stage::Script,
                "Picks one mark: takes {stealPower}% of its Power, times your Trust.")
-        .forLine("phishing").stealsPower(8).reelsIn(),
+        .forLine("phishing").stealsPower(10).reelsIn(),
     attackMove("whaling_harpoon", "Whaling-Harpoon", 20, Stage::Daemon,
                "Lands the big one: takes {stealMaxHp}% of its max Health for the fight, times your "
                "Trust.")
@@ -316,11 +316,11 @@ const MoveDef kMoves[] = {
     braceMove("logic_bomb", "Logic-Bomb", 0, Stage::Process,
               "Arms a trap: the next hit throws back {reflect}% of itself, and all your defenses "
               "stopped.")
-        .forLine("trojan").armsTrap(30),
+        .forLine("trojan").armsTrap(35),
     braceMove("sandbox_snare", "Sandbox-Snare", 0, Stage::Script,
               "Arms a trap: the next hit strips {stripDef} DEF off whoever threw it, more with Power, "
               "and throws {reflect}% of itself back.")
-        .forLine("trojan").armsTrap(25).strips(20),
+        .forLine("trojan").armsTrap(30).strips(20),
     braceMove("killswitch", "Killswitch", 0, Stage::Daemon,
               "Arms a trap worth {marks} Backdoor marks. The next hit throws back {reflect}% of "
               "itself, and all your defenses stopped.")
@@ -329,15 +329,15 @@ const MoveDef kMoves[] = {
     // --- WORM, attack: a weak swing that leaves a copy on the rival
     // The copies are where a worm's damage comes from. The first row still beats Quick Jab, and its
     // copies are worth the largest share of it, so it keeps pace with the deep ones.
-    attackMove("mass_mailer", "Mass-Mailer", 14, Stage::Process,
+    attackMove("mass_mailer", "Mass-Mailer", 16, Stage::Process,
                "Mails itself across: leaves a copy on the rival that adds {replicaPower}% of this "
                "to all your hits.")
         .forLine("worm").spawnsAttacker(80),
-    attackMove("subnet_sweep", "Subnet-Sweep", 15, Stage::Script,
+    attackMove("subnet_sweep", "Subnet-Sweep", 17, Stage::Script,
                "Sweeps the whole subnet: leaves a copy on the rival that slows it {clog}% and adds "
                "{replicaPower}% of this to all your hits.")
         .forLine("worm").spawnsAttacker(30).clogs(13),
-    attackMove("slammer_burst", "Slammer-Burst", 16, Stage::Daemon,
+    attackMove("slammer_burst", "Slammer-Burst", 18, Stage::Daemon,
                "Every copy fires at once: {perCopy} more for each one you have. Then leaves another "
                "on the rival.")
         .forLine("worm").spawnsAttacker(40).hitsPerCopy(3),
@@ -347,15 +347,15 @@ const MoveDef kMoves[] = {
     braceMove("host_squat", "Host-Squat", 13, Stage::Process,
               "Parks a copy in the way: a body worth {replicaHealth}% Health. Braces {power} when "
               "the swarm is full.")
-        .forLine("worm").spawnsDefender(18),
+        .forLine("worm").spawnsDefender(20),
     braceMove("swarm_wall", "Swarm-Wall", 19, Stage::Script,
               "Mends every copy by {copyMend}% and adds a body worth {replicaHealth}% Health. Braces "
               "{power} when the swarm is full.")
-        .forLine("worm").spawnsDefender(10).mendsCopies(50),
+        .forLine("worm").spawnsDefender(12).mendsCopies(50),
     braceMove("botnet_bulwark", "Botnet-Bulwark", 25, Stage::Daemon,
               "Calls every copy home to guard you, and adds a body worth {replicaHealth}% Health. "
               "Braces {power} when the swarm is full.")
-        .forLine("worm").spawnsDefender(11).callsCopiesHome(),
+        .forLine("worm").spawnsDefender(13).callsCopiesHome(),
 
     // --- PURE RIDERS: no damage, so nothing can stand in front of the effect
     // Every defence works by eating damage (combat.h). Rot stacks on recast, so it starts low.

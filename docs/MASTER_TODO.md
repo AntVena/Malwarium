@@ -68,12 +68,13 @@ the owner. | L | Explore it together before any code. |
 **The lines, one design at a time, then one balance pass over all of them.** The game design panel
 goes over each line's fighting identity: all five, their moves and their mods have been through it, and
 each has its identity card in `LINE_MOVE_IDENTITIES.md`. The balance pass has set the numbers: with
-mixed kits every line wins 43% to 57% against the rest at levels 6, 18, 35 and 55. Left from it:
-a young Phishing pet with only its own moves wins about one fight in ten, as corruption, traps and
-copies all go past its bubble, and numbers that mend it make its mixed kits too strong. A Speed mod on the Metamorphic line is still worth twice any other line
-mod. Last-area boss gauntlets fall to a fresh pet, since a boss takes the pet's level. **No release
-until the owner has seen the changes.** Left failing until then, and not to be worked around:
-`test_gauntlet_carries_its_rounds_and_is_dropped_when_it_ends` (a fresh Phishlet clears it),
+mixed kits every line wins 42% to 57% against the rest at levels 6, 18, 35 and 55, and each line's best
+build of stats and mods comes out near the others'. Not every build has to win: a kit of a line's own
+moves alone is allowed to be weak, and a young Phishing pet is meant to lean on Defense and Speed.
+Left from it: a pet that puts nothing into Speed wins well under half its fights against pets built
+on purpose, on every line but Metamorphic. A Speed mod on the Metamorphic line is worth twice any other line mod.
+Last-area boss gauntlets fall to a fresh pet, since a boss takes the pet's level. **No release until the
+owner has seen the changes.** Left failing until then, and not to be worked around:
 `test_a_boss_pays_and_a_lost_gauntlet_costs` (a pet with no moves wins one round in which it should
 lose), and the golden walks `chord`, `lists` and `idle` | The method is MAINTENANCE's game design panel; `content_passives.h`,
 `content_moves.cpp`, `LINE_MOVE_IDENTITIES.md`. | L | With the owner, a line at a time. |

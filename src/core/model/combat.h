@@ -226,6 +226,7 @@ private:
                  int baseDmg, int& wallAbsorbed);
     int capAndSplit(Combatant& actor, Combatant& target, int dmg, int moveIdx);
     int soakShieldPool(Combatant& target, int dmg);
+    int hurt(Combatant& c, int dmg);
     void drainShield(Combatant& c, int by);   // every way a bubble shrinks
     static void markBackdoor(Combatant& trojan, int marks);
     static void bareArmour(const Combatant& by, Combatant& target, const MoveDef& mv);
@@ -268,7 +269,7 @@ private:
     void growSwarm(Combatant& actor);
     void growBubble(Combatant& c);
     static void regrowBubble(Combatant& c);
-    static void prick(Combatant& actor, const Combatant& target);
+    void prick(Combatant& actor, const Combatant& target);
     void setOut(Combatant& c);
     void handOver(Combatant& hooked, Combatant& phisher);
     void spawnFrom(Combatant& actor, const MoveDef& mv);

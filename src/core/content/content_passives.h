@@ -51,13 +51,13 @@ constexpr int kStealPowerGainPct = 110;
 // multiplies what a lure takes. The bubble breaking is the con found out: Trust goes to 0, and what was stolen stays
 // stolen.
 constexpr int kPhishTrustMax = 3;
-constexpr int kPhishTrustPowerPctByStage[4] = {0, 5, 6, 7};
+constexpr int kPhishTrustPowerPctByStage[4] = {0, 7, 8, 8};
 // Power scales all of it. Power won during the fight counts whole. What the pet walked in with over
 // 100 counts by this %, or the answer would be to start with nothing else, and at 0 to start with none.
 constexpr int kPhishStartPowerPct = 30;
 constexpr int kPhishLureMaxPct = 40;      // the most one lure takes of anything
 // Thick enough to outlast an ordinary hit, or no con ever runs. The Defense stat thickens it.
-constexpr int kPhishBubbleByStage[4] = {10, 12, 23, 46};
+constexpr int kPhishBubbleByStage[4] = {10, 10, 18, 38};
 constexpr int kPhishRegrowTurns = 3;      // of the pet's own turns, before Proxy-Shell and never under 1
 constexpr int kPhishUpgradeCap = 3;       // how many casts of one defend count
 
@@ -80,7 +80,7 @@ constexpr int kWormClogMaxPct = 45;
 
 // An attacker's Health, in % of its parent's max. Enough that a hit clears a few and not the lot,
 // since what one does not use goes on to the next (Combat::replicaAte).
-constexpr int kWormAttackerHealthPct = 6;
+constexpr int kWormAttackerHealthPct = 7;
 
 // Who an incoming attack is aimed at (wormTargetWeights, worm_replicas.h). The more copies, the more
 // often it is one of them, and a defender draws twice what an attacker does.
@@ -90,7 +90,7 @@ constexpr int kWormTargetWeightDefender = 4;
 
 // A defender returns this % of what it ate, through the attacker's own Defence. Without it a body
 // of defend slots never hurts anything.
-constexpr int kWormDefenderBitePctByStage[4] = {0, 35, 45, 100};
+constexpr int kWormDefenderBitePctByStage[4] = {0, 45, 55, 100};
 
 // How many copies a worm keeps at HOME: one more for each stage raised.
 constexpr int kHabitatReplicas = 3;
@@ -122,7 +122,7 @@ constexpr int kChimeraPowerPerMove = 2;
 
 // What a learned attack adds to Speed, as a share of a stat point's. A lead buys whole extra turns, so
 // at a full point a pet that learns every turn would outrun the fight it is learning from.
-constexpr int kPolymorphSpeedPct = 25;
+constexpr int kPolymorphSpeedPct = 15;
 
 // Every line it copies counts on the same few pips, so a new disguise carries the count over.
 constexpr int kDisguisePips = 3;

@@ -109,7 +109,8 @@ void test_a_replica_takes_the_hit_for_what_it_has() {
         }, 1, seed);
         if (wall.enemy().health == kBody) {
             ++soaked;
-            CHECK(wall.player().health == kBody - defendedDamage(bite, 100));
+            CHECK(wall.player().shieldHp == 50 - std::min(50, defendedDamage(bite, 100)));
+            CHECK(wall.player().health == kBody - std::max(0, defendedDamage(bite, 100) - 50));
             CHECK(wall.enemy().wormReplicaCount == 2);
             CHECK(wall.lastBacklash().from == Backlash::From::Swarm);
             CHECK(wall.lastDamage() == 100 && std::strcmp(wall.lastMoveName(), "Hit") == 0);
