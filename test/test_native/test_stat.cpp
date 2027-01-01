@@ -1,10 +1,14 @@
 // test_stat.cpp: native gates for STAT paging, the loadout readout and the effect-text budget.
 #include <cctype>
 #include <cstdio>
+#include <cstring>
+#include <string>
 
 #include "test_gates.h"
 
+#include "core/content/content_passives.h"
 #include "core/content/content_themes.h"
+#include "core/content/creatures/creature_lines.h"
 #include "core/content/items/item_families.h"
 #include "core/model/combat_factory.h"
 #include "core/ui/widgets.h"
@@ -419,6 +423,11 @@ void test_effect_text_fits_its_screen_budget() {
     forEachItem([&](const ItemDef& d) { CHECK(!effectText(d).atCap()); });
     for (int i = 0; i < kModsCount; ++i) CHECK(!effectText(kMods[i]).atCap());
     for (int i = 0; i < kMovesCount; ++i) CHECK(!effectText(kMoves[i]).atCap());
+    for (const CreatureLine& line : kCreatureLines)
+        CHECK(std::strlen(line.traitText) < sizeof(EffectText::buf));
+    // A trait is written out and not a template, so its number is held to the rule's here.
+    CHECK(std::strstr(creatureLine("worm")->traitText,
+                      (std::to_string(kWormClogPct) + "%").c_str()));
 
     // The Rig Shop builds its readout the same way (rigSpec), and its values are the
     // longest anyone builds: a "NOW -> NEXT" pair at a deep tier. Sweep every row

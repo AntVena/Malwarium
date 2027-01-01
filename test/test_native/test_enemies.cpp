@@ -124,6 +124,19 @@ void test_a_wilds_level_points_are_rolled() {
     CHECK(builds.size() > 5);
 }
 
+// A boss deeper in the game is a stronger fighter in every stat, and not only a longer name. The
+// first area's are left as they were written, for a pet with nothing trained.
+void test_a_boss_is_worth_its_level() {
+    for (const CombatEnemy& e : areaBoss(0).rounds)
+        CHECK(e.powerMultPct == 100 && e.defense == 0);
+    for (int a = 1; a < kAreaCount; ++a) {
+        const CombatEnemy near = areaBoss(a - 1).rounds.back(), far = areaBoss(a).rounds.back();
+        CHECK(far.level > near.level);
+        CHECK(far.powerMultPct > near.powerMultPct && far.defense > near.defense);
+        CHECK(far.speed > near.speed && far.maxHealth > near.maxHealth);
+    }
+}
+
 // The spine thickens with the rung: a plain jab at the door, Packet Storm from the third,
 // Fork Bomb and the area's own rider on the last alone.
 void test_a_boss_kit_thickens_with_its_rung() {

@@ -4,14 +4,14 @@
 
 #include "tunables.h"
 #include "core/content/areas/area_defs.h"
-#include "core/model/enemy_scaling.h"   // ladderBandCentre: the level a boss stands at
+#include "core/model/enemy_scaling.h"   // ladderBandCentre, payAuthoredLevels
 
 namespace mal {
 
 namespace {
 
-// Health and speed at a depth: the one curve every authored fight is drawn on, the guardian's
-// included.
+// Health and speed at a depth, before its level is paid: the one curve every authored fight is drawn
+// on, the guardian's included.
 struct BossSpine {
     int health;
     int speed;
@@ -58,6 +58,7 @@ CombatEnemy bossAt(const AreaDef& a, int tier, int sub, BossFace face, const Sub
                   spine.health, spine.speed, bossKit(a, sub, boss)};
     e.lockResist = kBossLockResist;
     e.level = ladderBandCentre(tier - 1, sub + 1);
+    payAuthoredLevels(e);
     return e;
 }
 
@@ -112,6 +113,7 @@ CombatEnemy guardianEnemy(int areaIdx, int sub) {
     e.defense = kGuardianDefense;
     e.isSwarm = true;
     e.level = ladderBandCentre(areaIdx, sub + 1);
+    payAuthoredLevels(e);
     return e;
 }
 

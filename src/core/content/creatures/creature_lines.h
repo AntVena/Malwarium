@@ -20,9 +20,9 @@ inline constexpr CreatureLine kCreatureLines[] = {
     {"ransomware", kRansomwareCreatures, kRansomwareCreatureCount,
      linePassives(LinePassive::RansomNote), /*raisedAchievement=*/nullptr,
      /*wearsBorrowedColours=*/false, RestingTrick::Harvest, "Ransom Note",
-     "Holds a hit 3 turns and locks one of the rival's trick moves. Then BOTH pets take the hit "
-     "through their own DEF, and what yours turns away the rival pays too. Power thickens your "
-     "braces, and unused ones harden."},
+     "Holds a hit 3 turns and locks one of the rival's trick moves. Then BOTH pets take the hit, "
+     "and what your DEF turns away the rival pays too. Power thickens your braces. Unused ones "
+     "harden."},
     {"phishing", kPhishingCreatures, kPhishingCreatureCount, linePassives(LinePassive::Lure),
      /*raisedAchievement=*/nullptr, /*wearsBorrowedColours=*/false, RestingTrick::Skim, "On the Hook",
      "A bubble that grows back. Each Phishing attack landed from behind it adds Trust, to 3, and "
@@ -38,7 +38,7 @@ inline constexpr CreatureLine kCreatureLines[] = {
      /*raisedAchievement=*/nullptr, /*wearsBorrowedColours=*/false, RestingTrick::None,
      "Shared Resources",
      "A swarm still alive at your turn makes one more copy, of the kind you cast last. Each one on "
-     "the rival slows it 8%."},
+     "the rival slows it 9%."},
     // No passive FLAG: Polymorph gates on combat state the line's own rows populate (a
     // slot holding a wildcard row), rather than on an id. The turn engine never learns this line's name.
     //

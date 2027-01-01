@@ -507,8 +507,14 @@ void test_combat_length_in_band() {
     // apex is "the wall," so it holds a slightly wider [4, 12] band than a wild.
     Combatant script = makePlayerCombatant(r, *r.creature("malbear"), ml, mods);
     Combatant daemon = makePlayerCombatant(r, *r.creature("bruinforce"), ml, mods);
-    int mb0 = medianExchanges(script, subAreaBoss(0, kExplSubAreas - 1).rounds[0], r);
-    int mb1 = medianExchanges(daemon, subAreaBoss(1, kExplSubAreas - 1).rounds[0], r);
+    const CombatEnemy near = subAreaBoss(0, kExplSubAreas - 1).rounds[0];
+    const CombatEnemy far = subAreaBoss(1, kExplSubAreas - 1).rounds[0];
+    // Trained to the boss's own level, which is what makes the pet appropriate.
+    int points[kLevelStatCount];
+    for (int& p : points) p = far.level / kLevelStatCount;
+    applyLevelStatPoints(daemon, points);
+    int mb0 = medianExchanges(script, near, r);
+    int mb1 = medianExchanges(daemon, far, r);
     CHECK(mb0 >= 4 && mb0 <= 12);
     CHECK(mb1 >= 4 && mb1 <= 12);
 }

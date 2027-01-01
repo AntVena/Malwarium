@@ -151,6 +151,8 @@ void test_endless_walks_read_as_their_zone() {
 void test_wifi_awakened_guardian_in_the_crawl_is_a_crawl_wild() {
     Game g{StartMode::Hatched};
     for (int a = 0; a < kExplSectors; ++a) g.liveOperator().world.sectorCleared[a] = true;
+    for (int& points : g.livePet().statPoints) points = 20;   // it has fights to survive on the way
+    g.livePet().level = 20 * kLevelStatCount;
     g.startEndlessZone(kDarkWebZone);
     CHECK(g.exploreWalk().zone() == &kDarkWebCrawl);
     setAutoProgress(g, false);

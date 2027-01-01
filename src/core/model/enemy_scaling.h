@@ -40,6 +40,10 @@ int bandedLevel(int centre, int petLevel);
 // even across the four when null, so an authored boss is the same wall every time.
 void applyLevelBand(CombatEnemy& e, int petLevel, const uint32_t* roll);
 
+// An authored fighter's own stat points: one for each level past the first area's, even across the
+// four, so a boss is worth the level it shows.
+void payAuthoredLevels(CombatEnemy& e);
+
 // --- The endless zones (content/areas/endless_zone.h) ---
 // `depth` is the run's win streak.
 //

@@ -1354,6 +1354,7 @@ int g_failures = 0;
     RUN(test_an_enemy_shows_the_level_it_stands_at) \
     RUN(test_a_wilds_level_points_are_rolled) \
     RUN(test_off_the_ladder_reads_its_nearest_rung) \
+    RUN(test_a_boss_is_worth_its_level) \
     RUN(test_a_boss_kit_thickens_with_its_rung) \
     RUN(test_a_dive_kit_comes_from_its_rung) \
     RUN(test_a_places_pool_is_what_its_enemies_carry) \

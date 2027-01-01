@@ -67,6 +67,12 @@ void applyLevelBand(CombatEnemy& e, int petLevel, const uint32_t* roll) {
     spendStatBudget(e, points);
 }
 
+void payAuthoredLevels(CombatEnemy& e) {
+    int points[kLevelStatCount] = {0, 0, 0, 0};
+    dealPoints(points, std::max(0, e.level - kBandLevelsPerArea), 1, nullptr);
+    spendStatBudget(e, points);
+}
+
 int wildBodySpreadPct(int sub) {
     return kWildSpreadFirstPct - sub * kWildSpreadStepPct;
 }
