@@ -17,7 +17,7 @@ namespace mal {
 // The window is decided up front and not per hit, so a linked duel's two devices agree whatever the
 // speeds.
 // Every ...ByStage array here is Boot, Process, Script, Daemon; an egg cannot fight.
-constexpr int kRansomArmPctByStage[4] = {0, 35, 45, 50};
+constexpr int kRansomArmPctByStage[4] = {0, 45, 35, 45};
 constexpr int kRansomHoldTurns = 3;   // one more if stretched (workTheNote); also sizes the combat screen's blip row
 
 constexpr int kLockedTricksMax = 2;   // how many tricks one ransom can hold, mods and all
@@ -27,7 +27,7 @@ constexpr int kLockedTricksMax = 2;   // how many tricks one ransom can hold, mo
 // is measured by it (bracedBy, combat.cpp). The DEF is faint at Process, because the first area's apex
 // is meant to stop a hatchling.
 constexpr int kRansomBracePowerPctByStage[4] = {0, 40, 100, 100};
-constexpr int kRansomStrikeDefensePctByStage[4] = {0, 10, 40, 30};
+constexpr int kRansomStrikeDefensePctByStage[4] = {0, 15, 30, 15};
 
 // THE GRUDGE: Extortion Ledger's power bonus, scaled by the pool against the STAGE body (a levelled
 // maxHealth would make a Health-steered pet worse at its own line). A modest scale on a bonus that
@@ -51,13 +51,13 @@ constexpr int kStealPowerGainPct = 110;
 // multiplies what a lure takes. The bubble breaking is the con found out: Trust goes to 0, and what was stolen stays
 // stolen.
 constexpr int kPhishTrustMax = 3;
-constexpr int kPhishTrustPowerPctByStage[4] = {0, 2, 3, 4};
+constexpr int kPhishTrustPowerPctByStage[4] = {0, 5, 6, 7};
 // Power scales all of it. Power won during the fight counts whole. What the pet walked in with over
 // 100 counts by this %, or the answer would be to start with nothing else, and at 0 to start with none.
 constexpr int kPhishStartPowerPct = 30;
 constexpr int kPhishLureMaxPct = 40;      // the most one lure takes of anything
 // Thick enough to outlast an ordinary hit, or no con ever runs. The Defense stat thickens it.
-constexpr int kPhishBubbleByStage[4] = {10, 16, 26, 38};
+constexpr int kPhishBubbleByStage[4] = {10, 12, 23, 46};
 constexpr int kPhishRegrowTurns = 3;      // of the pet's own turns, before Proxy-Shell and never under 1
 constexpr int kPhishUpgradeCap = 3;       // how many casts of one defend count
 
@@ -75,12 +75,12 @@ constexpr int kWormReplicaSlots = 5;
 
 // SHARED RESOURCES: each attacker is on the rival, using up what the rival runs on. There is a
 // ceiling, so a rival at the worst of it still takes more than half its turns.
-constexpr int kWormClogPct = 8;
+constexpr int kWormClogPct = 9;
 constexpr int kWormClogMaxPct = 45;
 
 // An attacker's Health, in % of its parent's max. Enough that a hit clears a few and not the lot,
 // since what one does not use goes on to the next (Combat::replicaAte).
-constexpr int kWormAttackerHealthPct = 3;
+constexpr int kWormAttackerHealthPct = 6;
 
 // Who an incoming attack is aimed at (wormTargetWeights, worm_replicas.h). The more copies, the more
 // often it is one of them, and a defender draws twice what an attacker does.
@@ -90,7 +90,7 @@ constexpr int kWormTargetWeightDefender = 4;
 
 // A defender returns this % of what it ate, through the attacker's own Defence. Without it a body
 // of defend slots never hurts anything.
-constexpr int kWormDefenderBitePctByStage[4] = {0, 20, 35, 60};
+constexpr int kWormDefenderBitePctByStage[4] = {0, 35, 45, 100};
 
 // How many copies a worm keeps at HOME: one more for each stage raised.
 constexpr int kHabitatReplicas = 3;
@@ -117,8 +117,12 @@ constexpr int kWildHandDefends = 3;
 // odds and its Power both climb with the moves learned this fight, and nothing else about it does:
 // what each trait is worth is fixed (polymorph.cpp).
 constexpr const char* kChimeraId = "chimera_splice";
-constexpr int kChimeraPctPerMove = 10;
+constexpr int kChimeraPctPerMove = 7;
 constexpr int kChimeraPowerPerMove = 2;
+
+// What a learned attack adds to Speed, as a share of a stat point's. A lead buys whole extra turns, so
+// at a full point a pet that learns every turn would outrun the fight it is learning from.
+constexpr int kPolymorphSpeedPct = 25;
 
 // Every line it copies counts on the same few pips, so a new disguise carries the count over.
 constexpr int kDisguisePips = 3;

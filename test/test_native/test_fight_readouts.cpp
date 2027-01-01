@@ -424,6 +424,7 @@ void test_fight_lost_copy_dies_on_its_own_side() {
     b.player.stage = Stage::Daemon;
     b.player.wormReplicas[b.player.wormReplicaCount++] = {true, 1, 1, 0};
     b.enemy = mkCombatant(content(), "RIVAL", 400, 13, {"buffer_overflow"});
+    b.enemy.defense = 1000;   // the copy's bite on it stays out of the picture
     // Seats with nobody drawn in them, so the copies are all that moves on the shelf.
     b.v.playerSprite = b.v.enemySprite = nullptr;
     const CombatStage st = combatStage(nullptr, nullptr);

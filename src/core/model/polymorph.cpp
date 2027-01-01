@@ -111,7 +111,7 @@ void polymorphPay(Combatant& c, MoveKind kind, int points) {
     // a pet earned and carries between fights, which nothing it eats in one can climb.
     if (kind == MoveKind::Attack) {
         c.powerMultPct += kLevelPowerPctPerPoint * points;
-        c.speed += static_cast<float>(kLevelSpeedPerPoint * points);
+        c.speed += static_cast<float>(kLevelSpeedPerPoint * points) * kPolymorphSpeedPct / 100;
     } else {
         c.defense += kLevelDefensePerPoint * points;
         const int body = healthBody(c);

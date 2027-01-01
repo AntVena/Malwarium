@@ -262,15 +262,19 @@ void test_pvp_same_seed_plays_the_same_fight() {
     CHECK(left.outcome() != Combat::Outcome::Ongoing);
 
     // A different seed is a different fight, otherwise the agreement above would be
-    // proving nothing about the seed at all.
-    Combat other;
-    beginPvpBattle(other, reg, host, guest, 0xBADBAD);
-    int otherSteps = 0;
-    while (other.outcome() == Combat::Outcome::Ongoing && otherSteps < 500) {
-        other.step();
-        ++otherSteps;
+    // proving nothing about the seed at all. Several, since any two can play out alike.
+    bool differs = false;
+    for (uint32_t seed = 1; seed <= 8; ++seed) {
+        Combat other;
+        beginPvpBattle(other, reg, host, guest, seed * 0xBADBAD);
+        int otherSteps = 0;
+        while (other.outcome() == Combat::Outcome::Ongoing && otherSteps < 500) {
+            other.step();
+            ++otherSteps;
+        }
+        differs |= otherSteps != steps || other.outcome() != left.outcome();
     }
-    CHECK(otherSteps != steps || other.outcome() != left.outcome());
+    CHECK(differs);
 }
 
 // Seating is fixed to HOST-as-player_ precisely because Combat is not symmetric:

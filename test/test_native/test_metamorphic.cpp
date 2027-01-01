@@ -3,12 +3,19 @@
 #include "fight_bout.h"
 #include "test_gates.h"
 
+#include <cmath>
 #include <set>
 
 #include "core/model/combat_factory.h"
 #include "core/model/polymorph.h"
 #include "core/model/wild_pool.h"
 #include "core/model/worm_replicas.h"
+
+// Speed from a base of 10, after learning `attacks` moves. It is a sum of fractions, hence the slack.
+static bool speedPaidFor(float speed, int attacks) {
+    const float owed = attacks * kLevelSpeedPerPoint * kPolymorphSpeedPct / 100.0f;
+    return std::fabs(speed - 10.0f - owed) < 0.001f;
+}
 
 // POLYMORPH: the distinct rule, and what one absorption pays. Asserted against a
 // hand-built Combatant rather than a resolved fight: the passive's whole question is
@@ -27,7 +34,7 @@ void test_polymorph_pays_once_per_distinct_move() {
     CHECK(polymorphAbsorb(c, &atk));                    // new: pays
     CHECK(polymorphHasAbsorbed(c, &atk));
     CHECK(c.powerMultPct == 100 + kLevelPowerPctPerPoint);
-    CHECK(c.speed == 10 + kLevelSpeedPerPoint);
+    CHECK(speedPaidFor(c.speed, 1));
 
     CHECK(!polymorphAbsorb(c, &atk));                   // a repeat pays NOTHING
     CHECK(c.powerMultPct == 100 + kLevelPowerPctPerPoint);
@@ -187,7 +194,7 @@ void test_wildcard_slot_casts_the_pool_not_itself() {
     CHECK(c.player().absorbedCount <= 3);           // ...and never more than the pool holds
     CHECK(c.player().powerMultPct ==
           100 + c.player().absorbedCount * kLevelPowerPctPerPoint);
-    CHECK(c.player().speed == 10.0f + c.player().absorbedCount * kLevelSpeedPerPoint);
+    CHECK(speedPaidFor(c.player().speed, c.player().absorbedCount));
 
     // Determinism survives it: the same seed replays the same fight, which is what a
     // linked duel rebuilds independently on two devices.
@@ -457,7 +464,7 @@ void test_a_wild_hand_is_dealt_once_a_fight() {
 // odds climb with what has been learned.
 void test_chimera_comes_out_of_practice() {
     Combatant c = shifter();
-    const std::vector<MoveDef> rows(12, row("r"));
+    const std::vector<MoveDef> rows(100 / kChimeraPctPerMove + 1, row("r"));
     MoveDef lineRow = row("l");
     lineRow.line = "worm";
     CHECK(chimeraPct(c, rows[0]) == 0);

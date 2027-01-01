@@ -227,11 +227,11 @@ const MoveDef kMoves[] = {
     // low: the first move learned is still worth its slot at Daemon. The shallow rows also collect
     // a held ransom early: quick money, against the armour the wait would have built. The line
     // never heals.
-    attackMove("payload_drop", "Payload Drop", 17, Stage::Process,
+    attackMove("payload_drop", "Payload Drop", 15, Stage::Process,
                "Drops a payload and demands payment now: collects {cash}% of a held ransom. "
                "+{stackPower}% Power on landing (to +{stackPowerCap}%).")
         .forLine("ransomware").stacksPower(8, 72).collectsRansom(100),
-    attackMove("double_extortion", "Double Extortion", 28, Stage::Script,
+    attackMove("double_extortion", "Double Extortion", 20, Stage::Script,
                "Encrypt AND leak: collects {cash}% of a held ransom early. +{stackPower}% Power on "
                "landing (to +{stackPowerCap}%).")
         .forLine("ransomware").stacksPower(12, 48).collectsRansom(75),
@@ -240,7 +240,7 @@ const MoveDef kMoves[] = {
                "Encrypts nothing, but the note is up: arms the ransom and hardens you by "
                "{harden} DEF for the fight, more with Power (to +{hardenCap}).")
         .forLine("ransomware").hardensBy(10, 150).armsTheRansom(),
-    attackMove("mbr_wipe", "MBR Wipe", 33, Stage::Daemon,
+    attackMove("mbr_wipe", "MBR Wipe", 24, Stage::Daemon,
                "Overwrites the boot sector. Ignores {pierce}% armor; +{stackPower}% Power (to "
                "+{stackPowerCap}%).")
         .forLine("ransomware").stacksPower(18, 36).pierces(50),
@@ -266,7 +266,7 @@ const MoveDef kMoves[] = {
     braceMove("spoof_bubble", "Spoof-Bubble", 0, Stage::Process,
               "Touches up the disguise: mends {mend}% of a bubble, and every new one is {thicker}% "
               "thicker. Overfull, it hides you and pays nothing.")
-        .forLine("phishing").mendsBubble(50, 25),
+        .forLine("phishing").mendsBubble(50, 35),
     braceMove("proxy_shell", "Proxy-Shell", 0, Stage::Script,
               "Somebody else takes the blame: the next break costs 1 Trust and not all of it. Every "
               "new bubble is back a turn sooner.")
@@ -278,14 +278,14 @@ const MoveDef kMoves[] = {
 
     // --- PHISHING, attack: work the mark
     // Soft hits: the line lives on what it takes, and Trust is what makes that a lot.
-    attackMove("smish_hook", "Smish-Hook", 8, Stage::Process,
+    attackMove("smish_hook", "Smish-Hook", 18, Stage::Process,
                "Texts everybody: Trust goes up by {trust}. With the bubble down, the next is a turn "
                "sooner.")
         .forLine("phishing").gainsTrust(1),
-    attackMove("spear_strike", "Spear-Strike", 11, Stage::Script,
+    attackMove("spear_strike", "Spear-Strike", 18, Stage::Script,
                "Picks one mark: takes {stealPower}% of its Power, times your Trust.")
-        .forLine("phishing").stealsPower(6).reelsIn(),
-    attackMove("whaling_harpoon", "Whaling-Harpoon", 14, Stage::Daemon,
+        .forLine("phishing").stealsPower(8).reelsIn(),
+    attackMove("whaling_harpoon", "Whaling-Harpoon", 20, Stage::Daemon,
                "Lands the big one: takes {stealMaxHp}% of its max Health for the fight, times your "
                "Trust.")
         .forLine("phishing").stealsMaxHealth(7).reelsIn(),
@@ -297,18 +297,18 @@ const MoveDef kMoves[] = {
     // --- TROJAN, attack: takes the armour off, for the fight
     // What a trap throws back lands on the same bared pet, so each half feeds the other. Once it is
     // bare, each one is a mark toward the Backdoor.
-    attackMove("backdoor_breach", "Backdoor-Breach", 16, Stage::Process,
+    attackMove("backdoor_breach", "Backdoor-Breach", 20, Stage::Process,
                "Lets itself in: strips {stripDef} DEF for the fight, more with Power, then strikes.")
-        .forLine("trojan").strips(8),
-    attackMove("payload_puncture", "Payload-Puncture", 26, Stage::Script,
+        .forLine("trojan").strips(12),
+    attackMove("payload_puncture", "Payload-Puncture", 30, Stage::Script,
                "Detonates in the seams: strips {stripDef} DEF for the fight, more with Power, then "
                "strikes.")
-        .forLine("trojan").strips(12),
+        .forLine("trojan").strips(20),
     // The deepest strip and not the hardest hit: how far in the pet is decides what it is worth.
     attackMove("rootkit_rupture", "Rootkit-Rupture", 24, Stage::Daemon,
                "From ring 0: strips {stripDef} DEF for the fight, {perMark} more for each Backdoor "
                "mark, then strikes.")
-        .forLine("trojan").strips(10, 7),
+        .forLine("trojan").strips(16, 7),
 
     // --- TROJAN, defend: arms a trap that throws the next hit back
     // Each does one thing best, so the first one learned keeps its slot: Logic-Bomb throws back the
@@ -316,11 +316,11 @@ const MoveDef kMoves[] = {
     braceMove("logic_bomb", "Logic-Bomb", 0, Stage::Process,
               "Arms a trap: the next hit throws back {reflect}% of itself, and all your defenses "
               "stopped.")
-        .forLine("trojan").armsTrap(20),
+        .forLine("trojan").armsTrap(30),
     braceMove("sandbox_snare", "Sandbox-Snare", 0, Stage::Script,
               "Arms a trap: the next hit strips {stripDef} DEF off whoever threw it, more with Power, "
               "and throws {reflect}% of itself back.")
-        .forLine("trojan").armsTrap(15).strips(12),
+        .forLine("trojan").armsTrap(25).strips(20),
     braceMove("killswitch", "Killswitch", 0, Stage::Daemon,
               "Arms a trap worth {marks} Backdoor marks. The next hit throws back {reflect}% of "
               "itself, and all your defenses stopped.")
@@ -329,15 +329,15 @@ const MoveDef kMoves[] = {
     // --- WORM, attack: a weak swing that leaves a copy on the rival
     // The copies are where a worm's damage comes from. The first row still beats Quick Jab, and its
     // copies are worth the largest share of it, so it keeps pace with the deep ones.
-    attackMove("mass_mailer", "Mass-Mailer", 8, Stage::Process,
+    attackMove("mass_mailer", "Mass-Mailer", 14, Stage::Process,
                "Mails itself across: leaves a copy on the rival that adds {replicaPower}% of this "
                "to all your hits.")
-        .forLine("worm").spawnsAttacker(60),
-    attackMove("subnet_sweep", "Subnet-Sweep", 11, Stage::Script,
+        .forLine("worm").spawnsAttacker(80),
+    attackMove("subnet_sweep", "Subnet-Sweep", 15, Stage::Script,
                "Sweeps the whole subnet: leaves a copy on the rival that slows it {clog}% and adds "
                "{replicaPower}% of this to all your hits.")
         .forLine("worm").spawnsAttacker(30).clogs(13),
-    attackMove("slammer_burst", "Slammer-Burst", 9, Stage::Daemon,
+    attackMove("slammer_burst", "Slammer-Burst", 16, Stage::Daemon,
                "Every copy fires at once: {perCopy} more for each one you have. Then leaves another "
                "on the rival.")
         .forLine("worm").spawnsAttacker(40).hitsPerCopy(3),
@@ -347,26 +347,26 @@ const MoveDef kMoves[] = {
     braceMove("host_squat", "Host-Squat", 13, Stage::Process,
               "Parks a copy in the way: a body worth {replicaHealth}% Health. Braces {power} when "
               "the swarm is full.")
-        .forLine("worm").spawnsDefender(8),
+        .forLine("worm").spawnsDefender(18),
     braceMove("swarm_wall", "Swarm-Wall", 19, Stage::Script,
               "Mends every copy by {copyMend}% and adds a body worth {replicaHealth}% Health. Braces "
               "{power} when the swarm is full.")
-        .forLine("worm").spawnsDefender(6).mendsCopies(50),
+        .forLine("worm").spawnsDefender(10).mendsCopies(50),
     braceMove("botnet_bulwark", "Botnet-Bulwark", 25, Stage::Daemon,
               "Calls every copy home to guard you, and adds a body worth {replicaHealth}% Health. "
               "Braces {power} when the swarm is full.")
-        .forLine("worm").spawnsDefender(6).callsCopiesHome(),
+        .forLine("worm").spawnsDefender(11).callsCopiesHome(),
 
     // --- PURE RIDERS: no damage, so nothing can stand in front of the effect
     // Every defence works by eating damage (combat.h). Rot stacks on recast, so it starts low.
     attackMove("sleeper_dropper", "Sleeper-Dropper", 0, Stage::Script,
                "Rots for {dot} a turn, for {dotTurns}. If they take a turn without hitting: the same "
                "again, and a Backdoor mark.")
-        .forLine("trojan").rots(4, 6).waitsForAQuietTurn(),
+        .forLine("trojan").rots(3, 4).waitsForAQuietTurn(),
     attackMove("cycle_leech", "Cycle-Leech", 0, Stage::Script,
                "Eats the host's idle cycles: rots for {dot} a turn and {perCopy} more for each copy "
                "you have, for {dotTurns}.")
-        .forLine("worm").rots(3, 6).rotsPerCopy(1),
+        .forLine("worm").rots(2, 5).rotsPerCopy(2),
 
     // --- THREATS: what an area's last boss does that its own mods answer
     // AreaDef::apexThreatMoveId.

@@ -73,7 +73,7 @@ const ModDef kMods[] = {
      "{mag}% chance ({magBonus}% Trojan) to raise attack power {mag2}% for the fight. "
      "A Trojan starts with a trap set.",
      false, ItemDef::Rarity::Uncommon, 1, 11, ModEffect::GambleBattlePowerPct, 25, 35,
-     "trojan", 13, nullptr, ModEffect::OpeningTraps, 1},
+     "trojan", 30, nullptr, ModEffect::OpeningTraps, 1},
     {/*wire=*/69, "chain_letter", "Chain Letter", "THORNS",
      "Chips any attacker that hits you for {mag} ({magBonus} for Worm, and for hitting its copies "
      "too).",
@@ -104,8 +104,8 @@ const ModDef kMods[] = {
      false, ItemDef::Rarity::Uncommon, 2, 17, ModEffect::DefendCountDefense, 7},
     {/*wire=*/39, "dropper_payload", "Dropper Payload", "+POW",
      "Raises attack power by {mag}% ({magBonus}% for Trojan, whose strips take {lineMag} more DEF).",
-     false, ItemDef::Rarity::Uncommon, 2, 18, ModEffect::PowerPct, 14, 0, "trojan", 12, nullptr,
-     ModEffect::DeeperStrips, 5},
+     false, ItemDef::Rarity::Uncommon, 2, 18, ModEffect::PowerPct, 14, 0, "trojan", 20, nullptr,
+     ModEffect::DeeperStrips, 8},
     {/*wire=*/40, "fork_spur", "Fork Spur", "THORNS",
      "Chips any attacker that hits you for {mag} ({magBonus} for Worm, and for hitting its copies "
      "too).",
@@ -171,7 +171,7 @@ const ModDef kMods[] = {
      false, ItemDef::Rarity::Uncommon, 3, 31, ModEffect::PowerPct, 18},
     {/*wire=*/73, "signed_driver", "Signed Driver", "+DEF/DEF",
      "DEF rises {mag} per equipped Defend move ({magBonus} for Trojan).",
-     false, ItemDef::Rarity::Uncommon, 3, 31, ModEffect::DefendCountDefense, 11, 0, "trojan", 10},
+     false, ItemDef::Rarity::Uncommon, 3, 31, ModEffect::DefendCountDefense, 11, 0, "trojan", 26},
     {/*wire=*/52, "convoy_escort", "Convoy Escort", "+DEF/DEF",
      "DEF rises {mag} per equipped Defend move.",
      false, ItemDef::Rarity::Uncommon, 3, 32, ModEffect::DefendCountDefense, 11},
@@ -238,7 +238,7 @@ const ModDef kMods[] = {
     {/*wire=*/77, "logic_bomb", "Time Bomb", "ON-KO",
      "It was always going to run: on your KO, blasts the enemy for {mag} ({magBonus} for "
      "Trojan).",
-     false, ItemDef::Rarity::Rare, 4, 45, ModEffect::DeathBlast, 9, 0, "trojan", 8},
+     false, ItemDef::Rarity::Rare, 4, 45, ModEffect::DeathBlast, 9, 0, "trojan", 60},
     // Small, because a fight runs tens of turns and this pays on every one of them.
     {/*wire=*/56, "trickle_charger", "Trickle Charger", "REGEN",
      "Tops itself back up: restores {mag} Health at the start of each of your turns.",
@@ -273,9 +273,9 @@ const ModDef kMods[] = {
      "One hardened way in, and it is watching: raises DEF by {mag}.",
      false, ItemDef::Rarity::Epic, 5, 53, ModEffect::Defense, 82},
     {/*wire=*/45, "ring_zero_shim", "Ring-0 Shim", "FOOTHOLD",
-     "Runs your code a ring too deep: {mag} Backdoor mark is always filled. Trojan pets "
-     "only.",
-     false, ItemDef::Rarity::Epic, 5, 54, ModEffect::BackdoorFoothold, 1, 0,
+     "Runs your code a ring too deep: {mag} Backdoor marks are always filled. Trojan "
+     "pets only.",
+     false, ItemDef::Rarity::Epic, 5, 54, ModEffect::BackdoorFoothold, 2, 0,
      nullptr, 0, /*requiresLine=*/"trojan"},
     {/*wire=*/61, "clean_room", "Clean Room", "SHIELD",
      "Nothing gets in that was not invited: cuts corruption damage-over-time by {mag}%.",
@@ -298,7 +298,7 @@ const ModDef kMods[] = {
      false, ItemDef::Rarity::Epic, 5, 56, ModEffect::ArmorPiercePct, 30},
     {/*wire=*/48, "mutation_engine", "Mutation Engine", "MUTATE+",
      "Each new KIND of effect you land pays {mag} stat points. Metamorphic only.",
-     false, ItemDef::Rarity::Epic, 5, 57, ModEffect::PolymorphEffectPct, 6, 0,
+     false, ItemDef::Rarity::Epic, 5, 57, ModEffect::PolymorphEffectPct, 3, 0,
      nullptr, 0, /*requiresLine=*/"metamorphic"},
     {/*wire=*/32, "extortion_ledger", "Extortion Ledger", "+DEF",
      "Raises DEF by {mag}; an unpaid ransom adds {mag2}%+ power, more the deeper it runs.",

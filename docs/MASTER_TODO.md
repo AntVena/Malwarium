@@ -67,13 +67,15 @@ the owner. | L | Explore it together before any code. |
 
 **The lines, one design at a time, then one balance pass over all of them.** The game design panel
 goes over each line's fighting identity: all five, their moves and their mods have been through it, and
-each has its identity card in `LINE_MOVE_IDENTITIES.md`. What is left is the single balance pass over
-all of them: the five lines are untuned until then, and so is the gap between the
-lines while young. **No release until it is done.** Left failing on purpose for that pass, and not to
-be worked around: `test_gauntlet_carries_its_rounds_and_is_dropped_when_it_ends` (a fresh Phishlet now clears it),
-`test_flag_fight_ends_with_its_pet` (a young Ransomware pet now wins that duel), and the
-golden walks `chord`, `lists` and `idle`. Also for it: a Speed mod on its own line is still worth
-about twice any other line mod (Mutation Engine too), and Trojan's are worth least. | The method is MAINTENANCE's game design panel; `content_passives.h`,
+each has its identity card in `LINE_MOVE_IDENTITIES.md`. The balance pass has set the numbers: with
+mixed kits every line wins 43% to 57% against the rest at levels 6, 18, 35 and 55. Left from it:
+a young Phishing pet with only its own moves wins about one fight in ten, as corruption, traps and
+copies all go past its bubble, and numbers that mend it make its mixed kits too strong. A Speed mod on the Metamorphic line is still worth twice any other line
+mod. Last-area boss gauntlets fall to a fresh pet, since a boss takes the pet's level. **No release
+until the owner has seen the changes.** Left failing until then, and not to be worked around:
+`test_gauntlet_carries_its_rounds_and_is_dropped_when_it_ends` (a fresh Phishlet clears it),
+`test_a_boss_pays_and_a_lost_gauntlet_costs` (a pet with no moves wins one round in which it should
+lose), and the golden walks `chord`, `lists` and `idle` | The method is MAINTENANCE's game design panel; `content_passives.h`,
 `content_moves.cpp`, `LINE_MOVE_IDENTITIES.md`. | L | With the owner, a line at a time. |
 
 **One move per line that only the arena teaches.** A pet knows every move of its line from hatching,
