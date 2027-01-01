@@ -227,8 +227,11 @@ void test_mutation_engine_counts_effects_not_moves() {
     adds(&MoveDef::chainNextId, "ma");
     adds(&MoveDef::doublesCon, true);
     adds(&MoveDef::sleeps, true);
+    adds(&MoveDef::copiesGuard, true);
     for (int MoveDef::*rider :
-         {&MoveDef::armorPiercePct, &MoveDef::lockTurns, &MoveDef::dotDamage,
+         {&MoveDef::replicaClogPct, &MoveDef::powerPerCopy, &MoveDef::dotPerCopy,
+          &MoveDef::copyMendPct,
+          &MoveDef::armorPiercePct, &MoveDef::lockTurns, &MoveDef::dotDamage,
           &MoveDef::stealPowerPct, &MoveDef::stealDefensePct, &MoveDef::stealMaxHpPct,
           &MoveDef::trustGain, &MoveDef::bubbleMendPct, &MoveDef::bubbleSooner, &MoveDef::bubbleDot,
           &MoveDef::trapArm, &MoveDef::replicaSpawn, &MoveDef::stackPowerPct,

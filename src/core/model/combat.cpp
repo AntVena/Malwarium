@@ -247,7 +247,7 @@ void Combat::closeSwing(Combatant& actor, Combatant& target, const MoveDef& mv, 
     applyDeathBlast(actor, target);
     if (mv.sleeps) actor.sleeper = &mv;
     setLast(mv.displayName, dmg, side, kind);
-    applyOnHitRiders(target, mv);
+    applyOnHitRiders(actor, target, mv);
 }
 
 // The Health inside a bubble and the pet are left alone: this undoes what was BUILT.
@@ -350,7 +350,7 @@ int Combat::swingDamage(Combatant& actor, const MoveDef& mv, Side side) {
     // Meltdown Core (mod): a comeback while low.
     if (healthPct(actor) <= actor.mods.mag(ModEffect::LowHealthPowerPct))
         mult += actor.mods.mag2(ModEffect::LowHealthPowerPct);
-    int dmg = mv.power * mult / 100;
+    int dmg = (mv.power + mv.powerPerCopy * actor.wormReplicaCount) * mult / 100;
     dmg += wormReplicaDamage(actor);
     if (side == Side::Enemy) dmg = dmg * actor.enemyDamageMultPct / 100;
     // Speed T1. The fight has one opening blow, whoever lands it and whatever it hits.
@@ -573,7 +573,7 @@ void Combat::stackLockoutPower(Combatant& actor, Combatant& target, const MoveDe
 
 // The stun, the scramble and the DoT a hit leaves. A rider rides on damage, so whatever ate all the
 // damage ate these too. The way through is a cast that is nothing but the rider (move_defs.h).
-void Combat::applyOnHitRiders(Combatant& target, const MoveDef& mv) {
+void Combat::applyOnHitRiders(const Combatant& by, Combatant& target, const MoveDef& mv) {
     if (target.mirrorFired || target.poolAbsorbedHit) return;
     if (target.lockedTurnsLeft == 0) {
         int k = mv.lockTurns;
@@ -589,13 +589,23 @@ void Combat::applyOnHitRiders(Combatant& target, const MoveDef& mv) {
     if (target.mods.mag(ModEffect::ScrambleWard) <= 0)
         target.scrambleTurns = std::max(target.scrambleTurns, mv.scrambleTurns);
     const int faradayCut = target.mods.mag(ModEffect::FaradayCut);
-    stackDot(target, mv.dotDamage * (100 - faradayCut) / 100, mv.dotTurns);
+    const int rot = mv.dotDamage + mv.dotPerCopy * by.wormReplicaCount;
+    stackDot(target, rot * (100 - faradayCut) / 100, mv.dotTurns);
 }
 
 // How much a brace holds. A Cipher row goes by POWER, where every other goes by Defense: a point in
 // Defense is toughness now, and one in Power is toughness later, for a pet that lives to harden.
 static int bracedBy(const Combatant& c, const MoveDef& mv) {
     return mv.power * (mv.hardenCap > 0 ? c.livePower() : c.defenseMultPct) / 100;
+}
+
+// The copies already there. The one this cast adds comes after, and whole (spawnFrom).
+void Combat::tendSwarm(Combatant& actor, const MoveDef& mv) {
+    for (int i = 0; i < actor.wormReplicaCount; ++i) {
+        WormReplica& r = actor.wormReplicas[i];
+        r.health = std::min(r.maxHealth, r.health + r.maxHealth * mv.copyMendPct / 100);
+    }
+    if (mv.copiesGuard) callReplicasHome(actor, mv);
 }
 
 void Combat::applyDefend(Combatant& actor, Combatant& target, const MoveDef& mv,
@@ -607,6 +617,7 @@ void Combat::applyDefend(Combatant& actor, Combatant& target, const MoveDef& mv,
         actor.hardening.cap = mv.hardenCap;
     }
     if (mv.trapArm > 0) layTrojanTrap(actor, mv);
+    tendSwarm(actor, mv);
     setLast(mv.displayName, 0, side, TurnKind::Plain);
 }
 
@@ -794,9 +805,7 @@ bool Combat::stunLands(const Combatant& target) {
 // taken off the stat, so swatting them gives it back.
 void Combat::clogSpeeds() {
     const auto clog = [](Combatant& c, const Combatant& rival) {
-        c.clogPct = statsFloored(c)
-                        ? 0
-                        : kWormClogPct * wormReplicaCount(rival, ReplicaRole::Attacker);
+        c.clogPct = statsFloored(c) ? 0 : wormClog(rival);
     };
     clog(player_, enemy_);
     clog(enemy_, player_);
@@ -1002,7 +1011,7 @@ bool Combat::backfire(Combatant& actor, Combatant& target, const TurnCast& cast,
     lastBacklash_ = {Backlash::From::Backdoor, dealt};
     setLast("BACKDOORED", 0, side, TurnKind::Backfire);
     applyDeathBlast(target, actor);
-    applyOnHitRiders(actor, mv);
+    applyOnHitRiders(actor, actor, mv);
     actor.lastMoveIdx = cast.moveIdx;
     return true;
 }

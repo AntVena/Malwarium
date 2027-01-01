@@ -200,6 +200,9 @@ EffectText effectText(const MoveDef& d) {
         {"marks", d.trapMarks},
         {"replicaPower", d.replicaPowerPct},
         {"replicaHealth", d.replicaHealthPct},
+        {"clog", d.replicaClogPct},
+        {"perCopy", d.powerPerCopy ? d.powerPerCopy : d.dotPerCopy},
+        {"copyMend", d.copyMendPct},
     };
     return expand(d.effect, toks);
 }
@@ -476,6 +479,11 @@ SpecRows specRows(const MoveDef& d) {
         if (defender) s.add("COPY HP", "%d%%", d.replicaHealthPct);
         else s.add("COPY PWR", "%d%%", d.replicaPowerPct);
     }
+    if (d.replicaClogPct) s.add("COPY SLOWS", "%d%%", d.replicaClogPct);
+    if (d.powerPerCopy) s.add("PER COPY", "%+d", d.powerPerCopy);
+    if (d.dotPerCopy) s.add("DOT/COPY", "%+d", d.dotPerCopy);
+    if (d.copyMendPct) s.add("COPY MEND", "%d%%", d.copyMendPct);
+    if (d.copiesGuard) s.flag("COPIES GUARD");
     return s.out;
 }
 

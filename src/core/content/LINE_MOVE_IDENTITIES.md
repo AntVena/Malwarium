@@ -125,7 +125,13 @@ what a player put into Speed.
 up, so attackers need real Health: at one point each, any hit would clear the board. It never rolls on
 into the pet, or a swarm would be no cover.
 
-**The slow is capped by the slots and gives back what is swatted.** A slowed rival swats less, which is
+**The first move of each kind makes the best copy, and the rest use the swarm.** Mass-Mailer's copies bite
+hardest and Host-Squat's take the most. Subnet-Sweep's slow the rival more, Slammer-Burst and Cycle-Leech
+are worth more for every copy standing, Swarm-Wall mends them, and Botnet-Bulwark calls the attackers home
+as defenders, which gives up the bite and the slow to live through what is coming. When all six only made
+copies in three sizes, a full swarm left them nothing to do.
+
+**The slow has a ceiling and gives back what is swatted.** A slowed rival swats less, which is
 how a winning swarm could run away. It always keeps more than half its turns.
 
 **No bonus is hidden in the mix.** A copy used to be worth more by how many of the other kind stood at

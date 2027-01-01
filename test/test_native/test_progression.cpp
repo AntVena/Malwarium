@@ -739,7 +739,7 @@ void test_no_move_says_what_it_cannot_do() {
     const ContentRegistry r = ContentRegistry::embedded();
     for (const MoveDef* m : r.allMoves()) {
         const bool generic = !m->line;
-        const bool ofALine = moveWorksOnBubble(*m) || moveIsLure(*m) || m->trapArm || m->replicaSpawn || m->armsRansom ||
+        const bool ofALine = moveWorksOnBubble(*m) || moveIsLure(*m) || moveWorksTheSwarm(*m) || m->trapArm || m->replicaSpawn || m->armsRansom ||
                              m->ransomCashPct || m->hardenCap || m->stripDefense ||
                              moveIsWildcard(*m);
         const bool tooSmall = m->kind == MoveKind::Attack && (m->power == 1 || m->power == 2);

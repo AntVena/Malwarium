@@ -71,9 +71,10 @@ constexpr int kTrojanTrapCap       = 3;
 // more, of the kind last cast (Combat::growSwarm). Attackers and defenders share the slots.
 constexpr int kWormReplicaSlots = 5;
 
-// SHARED RESOURCES: each attacker is on the rival, using up what the rival runs on. The slots are the
+// SHARED RESOURCES: each attacker is on the rival, using up what the rival runs on. There is a
 // ceiling, so a rival at the worst of it still takes more than half its turns.
 constexpr int kWormClogPct = 8;
+constexpr int kWormClogMaxPct = 45;
 
 // An attacker's Health, in % of its parent's max. Enough that a hit clears a few and not the lot,
 // since what one does not use goes on to the next (Combat::replicaAte).

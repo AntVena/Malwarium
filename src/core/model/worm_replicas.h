@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "core/content/content_passives.h"
 #include "core/content/defs.h"
 
 namespace mal {
@@ -22,11 +23,18 @@ struct WormReplica {
     int maxHealth = 0;
     // An attacker's damage per parent swing, banked whole at spawn; 0 on a defender.
     int attack = 0;
+    int clog = kWormClogPct;   // what an attacker slows the rival by
 };
 
 // Put the copy `mv` makes into the next free slot, which the caller has checked for: a
 // Defend move makes a body that soaks, an Attack one that piles on. The swarm grows by the same row.
 void spawnReplica(Combatant& parent, const MoveDef& mv);
+
+// Every attacker comes home as a defender of `mv`'s, keeping the wounds it has.
+void callReplicasHome(Combatant& parent, const MoveDef& mv);
+
+// What `c`'s attackers take off the speed of the rival they are on, in %.
+int wormClog(const Combatant& c);
 
 // How many of `c`'s live replicas play the given role.
 enum class ReplicaRole : uint8_t { Attacker, Defender };

@@ -333,13 +333,13 @@ const MoveDef kMoves[] = {
                "to all your hits.")
         .forLine("worm").spawnsAttacker(60),
     attackMove("subnet_sweep", "Subnet-Sweep", 11, Stage::Script,
-               "Sweeps the whole subnet: leaves a copy on the rival that adds {replicaPower}% of "
-               "this to all your hits.")
-        .forLine("worm").spawnsAttacker(55),
-    attackMove("slammer_burst", "Slammer-Burst", 15, Stage::Daemon,
-               "Saturates every link: leaves a copy on the rival that adds {replicaPower}% of this "
-               "to all your hits.")
-        .forLine("worm").spawnsAttacker(50),
+               "Sweeps the whole subnet: leaves a copy on the rival that slows it {clog}% and adds "
+               "{replicaPower}% of this to all your hits.")
+        .forLine("worm").spawnsAttacker(30).clogs(13),
+    attackMove("slammer_burst", "Slammer-Burst", 9, Stage::Daemon,
+               "Every copy fires at once: {perCopy} more for each one you have. Then leaves another "
+               "on the rival.")
+        .forLine("worm").spawnsAttacker(40).hitsPerCopy(3),
 
     // --- WORM, defend: a copy that takes the hits
     // The brace is what the turn is worth when there is no room for another.
@@ -348,13 +348,13 @@ const MoveDef kMoves[] = {
               "the swarm is full.")
         .forLine("worm").spawnsDefender(8),
     braceMove("swarm_wall", "Swarm-Wall", 19, Stage::Script,
-              "Stacks a copy into the wall: a body worth {replicaHealth}% Health. Braces {power} "
-              "when the swarm is full.")
-        .forLine("worm").spawnsDefender(10),
-    braceMove("botnet_bulwark", "Botnet-Bulwark", 25, Stage::Daemon,
-              "A copy steps up to take the hit: a body worth {replicaHealth}% Health. Braces "
+              "Mends every copy by {copyMend}% and adds a body worth {replicaHealth}% Health. Braces "
               "{power} when the swarm is full.")
-        .forLine("worm").spawnsDefender(12),
+        .forLine("worm").spawnsDefender(6).mendsCopies(50),
+    braceMove("botnet_bulwark", "Botnet-Bulwark", 25, Stage::Daemon,
+              "Calls every copy home to guard you, and adds a body worth {replicaHealth}% Health. "
+              "Braces {power} when the swarm is full.")
+        .forLine("worm").spawnsDefender(6).callsCopiesHome(),
 
     // --- PURE RIDERS: no damage, so nothing can stand in front of the effect
     // Every defence works by eating damage (combat.h). Rot stacks on recast, so it starts low.
@@ -363,8 +363,9 @@ const MoveDef kMoves[] = {
                "again, and a Backdoor mark.")
         .forLine("trojan").rots(4, 6).waitsForAQuietTurn(),
     attackMove("cycle_leech", "Cycle-Leech", 0, Stage::Script,
-               "Eats more of the host's idle cycles - +{dot} a turn, for {dotTurns}.")
-        .forLine("worm").rots(3, 6),
+               "Eats the host's idle cycles: rots for {dot} a turn and {perCopy} more for each copy "
+               "you have, for {dotTurns}.")
+        .forLine("worm").rots(3, 6).rotsPerCopy(1),
 
     // --- THREATS: what an area's last boss does that its own mods answer
     // AreaDef::apexThreatMoveId.

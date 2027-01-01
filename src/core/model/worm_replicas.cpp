@@ -37,6 +37,23 @@ int wormReplicaDamage(const Combatant& c) {
     return total;
 }
 
+int wormClog(const Combatant& c) {
+    int total = 0;
+    for (int i = 0; i < c.wormReplicaCount; ++i)
+        if (!c.wormReplicas[i].defender) total += c.wormReplicas[i].clog;
+    return std::min(kWormClogMaxPct, total);
+}
+
+void callReplicasHome(Combatant& parent, const MoveDef& mv) {
+    const int body = wormReplicaHealth(parent, mv.replicaHealthPct);
+    for (int i = 0; i < parent.wormReplicaCount; ++i) {
+        WormReplica& r = parent.wormReplicas[i];
+        if (r.defender) continue;
+        r = {/*defender=*/true, r.health + std::max(0, body - r.maxHealth),
+             std::max(body, r.maxHealth), /*attack=*/0};
+    }
+}
+
 int wormReplicaHealth(const Combatant& parent, int pct) {
     return std::max(1, parent.maxHealth * pct / 100 * replicaWorthMult(parent) / 100);
 }
@@ -69,6 +86,7 @@ void spawnReplica(Combatant& parent, const MoveDef& mv) {
                                                        : kWormAttackerHealthPct);
     r.health = r.maxHealth;
     r.attack = r.defender ? 0 : wormAttackerDamage(parent, mv.power, mv.replicaPowerPct);
+    r.clog = std::max(kWormClogPct, mv.replicaClogPct);
     parent.swarmRow = &mv;
     ++parent.wormReplicaCount;
 }

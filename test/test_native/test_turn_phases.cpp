@@ -883,7 +883,7 @@ void test_attackers_clog_the_rival() {
     CHECK(clogged(0, 3, false) == 0);
     CHECK(clogged(2, 1, false) == 2 * kWormClogPct);
     CHECK(clogged(2, 0, true) == 0);
-    CHECK(kWormClogPct * kWormReplicaSlots < 50);   // it always gets its turns
+    CHECK(kWormClogPct * kWormReplicaSlots <= kWormClogMaxPct);   // plain ones all count
 
     Combatant c;
     c.speed = 50;
@@ -902,6 +902,51 @@ void test_attackers_clog_the_rival() {
         theirs += !f.lastByPlayer();
     }
     CHECK(theirs > 15 && theirs < 27);
+}
+
+// What the line's moves do with the copies already standing.
+void test_a_cast_can_work_the_swarm() {
+    // Two attackers, one of them hurt, and a wounded defender.
+    const Setup three = [](Combatant& a, Combatant&) {
+        a.linePassives = linePassives(LinePassive::Replication);
+        a.wormReplicas[a.wormReplicaCount++] = {false, 10, 10, 0};
+        a.wormReplicas[a.wormReplicaCount++] = {false, 4, 10, 0};
+        a.wormReplicas[a.wormReplicaCount++] = {true, 10, 40, 0};
+    };
+    // More for each copy of either kind, and nothing extra with none.
+    CHECK(swing(attack(10).hitsPerCopy(3)).enemy().health == kBody - 10);
+    CHECK(swing(attack(10).hitsPerCopy(3), three).enemy().health == kBody - 19);
+    CHECK(swing(attack(0).rots(3, 6).rotsPerCopy(1)).enemy().dotPerTurn == 3);
+    CHECK(swing(attack(0).rots(3, 6).rotsPerCopy(1), three).enemy().dotPerTurn == 6);
+
+    // A share of each one's own Health, and never past it.
+    const Combat mended = swing(defend(0).mendsCopies(50), three);
+    CHECK(mended.player().wormReplicas[0].health == 10 && mended.player().wormReplicas[1].health == 9);
+    CHECK(mended.player().wormReplicas[2].health == 30);
+
+    // Home as defenders with a defender's body, their wounds still on them.
+    MoveDef call = defend(0).callsCopiesHome();
+    call.replicaHealthPct = 2;
+    const Combat home = swing(call, three);
+    const int body = wormReplicaHealth(home.player(), 2);
+    CHECK(body > 10 && wormReplicaCount(home.player(), ReplicaRole::Defender) == 3);
+    CHECK(wormReplicaDamage(home.player()) == 0 && home.enemy().clogPct == 0);
+    CHECK(home.player().wormReplicas[0].health == body &&
+          home.player().wormReplicas[1].health == body - 6);
+    CHECK(home.player().wormReplicas[2].health == 10 && home.player().wormReplicas[2].maxHealth == 40);
+}
+
+// A heavy copy slows the rival more, and a swarm of them still leaves it over half its turns.
+void test_a_heavy_copy_clogs_harder() {
+    const MoveDef heavy = attack(10).spawnsAttacker(50).clogs(13);
+    Combatant w = fighter(heavy, 100);
+    w.linePassives = linePassives(LinePassive::Replication);
+    spawnReplica(w, heavy);
+    CHECK(wormClog(w) == 13);
+    spawnReplica(w, attack(10).spawnsAttacker(50));
+    CHECK(wormClog(w) == 13 + kWormClogPct);
+    while (wormHasRoom(w)) spawnReplica(w, heavy);
+    CHECK(wormClog(w) == kWormClogMaxPct && kWormClogMaxPct < 50);
 }
 
 // A tempo refund shortens the wait, whatever kind of move gives it, and never hands over a turn.

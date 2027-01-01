@@ -242,7 +242,7 @@ private:
     void applyDeathBlast(Combatant& actor, Combatant& target);
     void closeSwing(Combatant& actor, Combatant& target, const MoveDef& mv, int dmg, Side side,
                     TurnKind kind);
-    void applyOnHitRiders(Combatant& target, const MoveDef& mv);
+    void applyOnHitRiders(const Combatant& by, Combatant& target, const MoveDef& mv);
 
     // What payCaster pays.
     void applyStealTrack(Combatant& actor, Combatant& target, const MoveDef& mv);
@@ -254,6 +254,7 @@ private:
     void siphonMaxHealth(Combatant& actor, Combatant& target, int pct);
 
     // A Defend cast, and what it can raise.
+    static void tendSwarm(Combatant& actor, const MoveDef& mv);
     void applyDefend(Combatant& actor, Combatant& target, const MoveDef& mv, Side side);
     void brace(Combatant& actor, Combatant& target, const MoveDef& mv);
     void layTrojanTrap(Combatant& actor, const MoveDef& mv);

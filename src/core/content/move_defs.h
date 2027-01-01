@@ -86,6 +86,12 @@ struct MoveDef {
     int replicaSpawn = 0;
     int replicaPowerPct = 0;
     int replicaHealthPct = 0;
+    int replicaClogPct = 0;      // what its attacker slows the rival by, over kWormClogPct
+    // What the rows do with a swarm already there, attackers and defenders alike.
+    int powerPerCopy = 0;
+    int dotPerCopy = 0;
+    int copyMendPct = 0;         // of each copy's own max Health
+    bool copiesGuard = false;    // every attacker comes home and is a defender of this row's
 
     // --- Chained moves -----------------------------------------------------------
     // The step the caster's next turn is spent on (Combat::resolveTurn), out of a table of its
@@ -191,6 +197,11 @@ struct MoveDef {
         replicaPowerPct = powerPct;
         return *this;
     }
+    constexpr MoveDef& clogs(int pct) { replicaClogPct = pct; return *this; }
+    constexpr MoveDef& hitsPerCopy(int power) { powerPerCopy = power; return *this; }
+    constexpr MoveDef& rotsPerCopy(int damage) { dotPerCopy = damage; return *this; }
+    constexpr MoveDef& mendsCopies(int pct) { copyMendPct = pct; return *this; }
+    constexpr MoveDef& callsCopiesHome() { copiesGuard = true; return *this; }
     // The brace is what is left when there is no room.
     constexpr MoveDef& spawnsDefender(int healthPct) {
         replicaSpawn = 1;
@@ -227,6 +238,11 @@ inline bool moveWorksOnBubble(const MoveDef& m) {
 
 // Whether landing `m` works a con: a Phishing attack, which hooks the rival and then raises Trust.
 inline bool moveIsLure(const MoveDef& m) { return m.reels || m.trustGain > 0 || m.doublesCon; }
+
+// Whether `m` does something with the copies already standing.
+inline bool moveWorksTheSwarm(const MoveDef& m) {
+    return m.powerPerCopy > 0 || m.dotPerCopy > 0 || m.copyMendPct > 0 || m.copiesGuard;
+}
 
 // Whether `m` fights by anything but strength: it takes a turn, a stat or a plan off the rival, or
 // leaves something on the board to do its work. Hitting, bracing, growing and piercing are honest.
