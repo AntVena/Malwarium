@@ -3,9 +3,9 @@
 > **What this file is.** How to give a **creature line** (not each species) a distinct combat
 > identity: a signature passive + a named attack/defense move track. Every shipped
 > line is built this way: their moves, passives, and stacking rules live in
-> `src/core/content/content_moves.cpp` / `combat.cpp`, not here. This file is the **design bank**
-> for lines not built yet: the grounding a new line's identity must slot into, plus the open items
-> for whoever picks the next one up.
+> `src/core/content/content_moves.cpp` / `combat.cpp`, not here. This file says what
+> each line is *for* (an identity card, then why its design is the shape it is), what a new line has
+> to slot into, and the open items for whoever picks the next one up.
 
 ---
 
@@ -49,7 +49,46 @@ facts so a new line's identity stays buildable:
 
 ---
 
+## The five at a glance
+
+Each line wants something different from its rival, and has one thing it will not do for itself. The
+gap is what makes it play its own way, so a new row that fills it costs the line more than it gives.
+
+| Line | "Please..." | Never... | So it has to... |
+|---|---|---|---|
+| Ransomware | hit me hard | heals or plays tricks | get tougher |
+| Trojan | hit me often | makes itself stronger | make the rival weaker |
+| Worm | hit the wrong one | does much on its own | keep the swarm alive |
+| Phishing | play it safe | hits hard | take what it needs from the rival |
+| Metamorphic | take your time | gets to choose which move comes out | learn from whatever turns up |
+
+**The "never" is about a line's own moves.** Any pet can carry common ones to cover its gap, and that is
+a choice worth having.
+
+**Using a card.** A new move, mod or ability belongs to a line if it makes what the line *feels like*
+happen more often or more plainly, and stays off what another line *owns*. No two lines may want the
+same thing from the rival. Change the card first if the idea is better than the card.
+
+**A line's mod adds what the line cannot already do.** A first-hit cut on Phishing, whose bubble takes
+the first hit, or Power on a line that grows its own, was worth next to nothing at any size. Judge one
+at the level it is first worn, with mods on both pets and one of its own line's on the rival: a good
+line mod is competing with other line mods.
+
+---
+
 ## 1. Ransomware: a seesaw of Power and Defense
+
+### The card: Brute Force
+
+> "The more you hit it, the angrier it gets. The angrier it gets, the worse it hits you."
+
+- **Feels like:** a grudge with a due date
+- **Plays:** defence that turns into offence
+- **Wins by:** surviving a bill the rival can't
+- **Loses to:** lots of small hits
+- **Owns:** braces, lasting armour, delayed damage, locking a rival's trick move until the ransom is paid
+
+### Why it is this shape
 
 **A line's own passive should be good news for the pet that has it.** The held hit used to land on
 the ransomer alone, so the line's biggest moment was a bill. Now both sides take it, each through its
@@ -65,7 +104,7 @@ one stat the answer to everything.
 did count, the payout was often nothing.
 
 **It plays no tricks, and while a ransom is up it will not let you play yours.** The hit that opens a
-ransom has one of its owner's trick moves held with it, and neither side can use it until the ransom is
+ransom has one of its owner's trick moves locked with it, and neither side can use it until the ransom is
 collected. Collecting early hands it back early. There is no second roll: the held hit was the luck,
 and a pet that fights by strength alone loses nothing. Using the move would be Metamorphic's ground,
 and freezing the rival is a way not to be hit, on the line that wants to be. Screen Locker is
@@ -81,6 +120,18 @@ is a share of the ransom and not of the brace, because braces do not count towar
 ---
 
 ## 2. Trojan: the rival lets it in
+
+### The card: Inside Job
+
+> "You opened it. That's on you."
+
+- **Feels like:** watching someone walk into it
+- **Plays:** defence that does the attacking
+- **Wins by:** letting the rival beat itself up
+- **Loses to:** a rival that rarely attacks
+- **Owns:** traps, damage thrown back, stripping armour
+
+### Why it is this shape
 
 **A trojan is something the victim lets in, which then does the damage from the inside.** The passive
 used to be a chance to hijack a move. Nothing the rival did earned it, nobody saw it coming, and
@@ -117,6 +168,18 @@ one payment, this one breaks the rival's and answers each hit as it lands. Keep 
 
 ## 3. Worm: an outbreak
 
+### The card: Outbreak
+
+> "You missed one."
+
+- **Feels like:** swatting flies while the house fills up
+- **Plays:** offence by numbers
+- **Wins by:** spreading faster than it gets swatted
+- **Loses to:** big hits that clear the swarm early
+- **Owns:** clones, slowing the rival
+
+### Why it is this shape
+
 **A worm needs nobody's permission.** Its copies used to come only from a cast, and an attack rolled
 for one, so without its moves nothing grew. Now every cast leaves one and the swarm makes another
 each turn while anything in it is alive. The fight is a race: it spreads, the rival swats.
@@ -145,6 +208,18 @@ that moment, and nothing on the screen said so.
 ---
 
 ## 4. Phishing: a lie that works until it is found out
+
+### The card: Confidence Trick
+
+> "It's not stealing if you hand it over."
+
+- **Feels like:** getting away with it
+- **Plays:** attacks are lies, defends make the lie better
+- **Wins by:** leaving the rival too poor to fight back
+- **Loses to:** a rival that keeps breaking the disguise
+- **Owns:** the bubble, Trust, theft that grows
+
+### Why it is this shape
 
 **The victim keeps handing things over because it still believes you.** An attack of the line's from
 behind the bubble hooks the rival, each one after raises Trust, and the rival gives up Power on its own
@@ -197,9 +272,21 @@ hide.
 
 ## 5. Metamorphic: try it, then put it into practice
 
+### The card: Identity Crisis
+
+> "Whatever you've got, it's got one too."
+
+- **Feels like:** a slot machine that gets better every pull
+- **Plays:** offence by variety. You pick two lines for each slot; the fight picks the move
+- **Wins by:** lasting long enough to learn, then hitting with all of it at once
+- **Loses to:** a quick finish
+- **Owns:** borrowed moves, growing from new ones, Chimera Splice
+
+### Why it is this shape
+
 The line ships: creature rows in `creatures/metamorphic/line.h`, a nine-row wildcard track in
 `content_moves.cpp`, its dials in `content_passives.h`, the engine in `core/model/wild_pool.h` and
-`core/model/polymorph.h`, and its two mods (Junk Padding, Mutation Engine) in `content_mods.cpp`. Each
+`core/model/polymorph.h`, and its mods in `content_mods.cpp`. Each
 of those states its own mechanism. This is why the shape is this one.
 
 **It wants to try things, and not to be somebody.** A payoff for collecting the four lines made every

@@ -66,9 +66,9 @@ Picking a buff after each floor, as in other games of this kind, is not wanted. 
 the owner. | L | Explore it together before any code. |
 
 **The lines, one design at a time, then one balance pass over all of them.** The game design panel
-goes over each line's fighting identity: all five have been through it, and their identity cards are
-still being refined with the owner. Decide each on how it plays and not on its win rate. Numbers wait for a single balance pass at the end,
-once every design change is in: all five lines are untuned until then, and so is the gap between the
+goes over each line's fighting identity: all five, their moves and their mods have been through it, and
+each has its identity card in `LINE_MOVE_IDENTITIES.md`. What is left is the single balance pass over
+all of them: the five lines are untuned until then, and so is the gap between the
 lines while young. **No release until it is done.** Left failing on purpose for that pass, and not to
 be worked around: `test_gauntlet_carries_its_rounds_and_is_dropped_when_it_ends` (a fresh Phishlet now clears it),
 `test_flag_fight_ends_with_its_pet` (a young Ransomware pet now wins that duel), and the
