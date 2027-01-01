@@ -192,8 +192,7 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
                          Side side, int moveIdx) {
     target.mirrorFired = false;
     target.poolAbsorbedHit = false;
-    if (mv->armsRansom && hasLinePassive(actor.linePassives, LinePassive::RansomNote))
-        actor.ransomArmed = true;
+    workTheNote(actor, *mv);
     if (mv->kind != MoveDef::Kind::Attack) {
         applyDefend(actor, target, *mv, side);
         return;
@@ -704,6 +703,17 @@ int Combat::springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int b
     return dmg;
 }
 
+// What a cast does to its own pet's ransom, before its brace is measured against the pool. A ransom is
+// stretched once, or a pet that stretched it every turn would never have to take it.
+void Combat::workTheNote(Combatant& actor, const MoveDef& mv) {
+    if (!hasLinePassive(actor.linePassives, LinePassive::RansomNote)) return;
+    if (mv.armsRansom) actor.ransomArmed = true;
+    actor.ransomPool += actor.ransomPool * mv.ransomRaisePct / 100;
+    if (!mv.stretchesRansom || actor.ransomStretched) return;
+    actor.ransomStretched = true;
+    if (actor.ransomPool > 0) ++actor.ransomTurnsLeft;
+}
+
 // Ransom Note, with its window open, holds the hit at full strength for collectRansom. Only the
 // number waits: the riders still land. A brace that arms a second hit adds it to the same clock.
 bool Combat::holdForRansom(Combatant& actor, Combatant& target, int dmg) {
@@ -714,7 +724,8 @@ bool Combat::holdForRansom(Combatant& actor, Combatant& target, int dmg) {
     }
     target.ransomPool += dmg;
     if (target.ransomTurnsLeft == 0) {
-        target.ransomTurnsLeft = std::max(1, kRansomHoldTurns - target.ransomPips);
+        target.ransomTurnsLeft =
+            std::max(1, kRansomHoldTurns - target.ransomPips) + (target.ransomStretched ? 1 : 0);
         target.ransomPips = 0;
     }
     target.ransomArmed = false;
@@ -746,6 +757,7 @@ int Combat::collectRansom(Combatant& actor, Combatant& target, int pct) {
     const int due = std::max(1, actor.ransomPool * pct / 100);
     actor.ransomPool = 0;
     actor.ransomTurnsLeft = 0;
+    actor.ransomStretched = false;
     target.heldMoveIdx = -1;
     const int turnedAway = std::max(0, due - defendedDamage(due, actor.liveDefense()));
     const int paid = soakShieldPool(target, throughArmour(target, due + turnedAway));

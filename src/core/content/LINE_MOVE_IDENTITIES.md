@@ -71,6 +71,11 @@ and a pet that fights by strength alone loses nothing. Using the move would be M
 and freezing the rival is a way not to be hit, on the line that wants to be. Screen Locker is
 the attack that builds toughness: less than a brace can, and nothing can use it up first.
 
+**One defend braces, and two work on the ransom.** AES Lockbox is the best brace. RSA Vault makes a held
+ransom bigger and Full-Disk Encryption holds it a turn longer, so both raise the stake for both pets. A
+ransom is stretched once: a pet that could stretch it every turn would never have to take it. The raise
+is a share of the ransom and not of the brace, because braces do not count toward a collection.
+
 **Its numbers have not had a balance pass.** That waits until every line's design is settled.
 
 ---

@@ -274,7 +274,7 @@ void test_every_move_rider_is_in_its_readout() {
         &MoveDef::copyMendPct,        &MoveDef::replicaSpawn,
         &MoveDef::speedRefundPct,
         &MoveDef::scrambleTurns,
-        &MoveDef::ransomCashPct,    &MoveDef::tearDownPct,
+        &MoveDef::ransomCashPct,    &MoveDef::ransomRaisePct,    &MoveDef::tearDownPct,
     };
     for (int i = 0; i < kMovesCount; ++i)
         for (int MoveDef::* rider : kRiders) {
@@ -294,6 +294,7 @@ void test_every_move_rider_is_in_its_readout() {
         CHECK(readoutHas(m, "ARMS RANSOM") == (m.armsRansom != 0));
         CHECK(readoutHas(m, "REPLAY") == m.replays);
         CHECK(readoutHas(m, "X TRUST") == m.reels);
+        CHECK(readoutHas(m, "RANSOM +1 TURN") == m.stretchesRansom);
         CHECK(readoutHas(m, "COPIES GUARD") == m.copiesGuard);
         CHECK(readoutHas(m, "SLEEPER") == m.sleeps);
         CHECK(readoutHas(m, "MARKS") == (m.trapMarks > 1));

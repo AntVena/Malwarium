@@ -232,6 +232,7 @@ private:
     void wakeSleeper(Combatant& actor, Combatant& trojan);
     void stripArmour(Combatant& actor, Combatant& target, const MoveDef& mv);
     int springTrojanTrap(Combatant& actor, Combatant& target, int dmg, int baseDmg);
+    static void workTheNote(Combatant& actor, const MoveDef& mv);
     bool holdForRansom(Combatant& actor, Combatant& target, int dmg);
     void holdATrick(Combatant& owner);
     int collectRansom(Combatant& actor, Combatant& target, int pct);

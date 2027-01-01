@@ -69,6 +69,7 @@ void dropDisguise(Combatant& c) {
     c.backdoorMarks = 0;
     c.ransomPips = 0;
     c.ransomArmed = false;
+    if (c.ransomPool == 0) c.ransomStretched = false;
 }
 
 }  // namespace
@@ -147,6 +148,8 @@ uint32_t moveEffectMask(const MoveDef& m) {
     set(m.bubbleMendPct > 0);
     set(m.bubbleSooner > 0);
     set(m.bubbleDot > 0);
+    set(m.ransomRaisePct > 0);
+    set(m.stretchesRansom);
     set(m.trapArm > 0);
     set(m.sleeps);
     set(m.replicaSpawn > 0);

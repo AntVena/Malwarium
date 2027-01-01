@@ -740,7 +740,8 @@ void test_no_move_says_what_it_cannot_do() {
     for (const MoveDef* m : r.allMoves()) {
         const bool generic = !m->line;
         const bool ofALine = moveWorksOnBubble(*m) || moveIsLure(*m) || moveWorksTheSwarm(*m) || m->trapArm || m->replicaSpawn || m->armsRansom ||
-                             m->ransomCashPct || m->hardenCap || m->stripDefense ||
+                             m->ransomCashPct || m->ransomRaisePct ||
+                             m->stretchesRansom || m->hardenCap || m->stripDefense ||
                              moveIsWildcard(*m);
         const bool tooSmall = m->kind == MoveKind::Attack && (m->power == 1 || m->power == 2);
         if (tooSmall || (generic && ofALine)) std::printf("  %s\n", m->id);
@@ -791,14 +792,11 @@ void test_ransomware_stacking() {
         for (int i = 0; i < steps; ++i) cd.step();
         return cd.player();
     };
-    int lastCap = 0;
     for (const char* id : {"aes_lockbox", "rsa_vault", "full_disk_encryption"}) {
         const int brace = r.move(id)->power * 2;               // 200% Power
         CHECK(wall(id, 1).guard == brace && wall(id, 1).stackDefenseBonus == 0);
         CHECK(wall(id, 2).guard == brace && wall(id, 2).stackDefenseBonus == brace);
         CHECK(wall(id, 20).stackDefenseBonus == r.move(id)->hardenCap);
-        CHECK(r.move(id)->hardenCap > lastCap);
-        lastCap = r.move(id)->hardenCap;
     }
 }
 

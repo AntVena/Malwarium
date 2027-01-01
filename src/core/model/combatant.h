@@ -202,6 +202,7 @@ struct Combatant {
     // --- Ransom Note, on the ransomer (content_passives.h) ---
     int ransomPool = 0;
     int ransomTurnsLeft = 0;    // of THIS side's turns, until it is collected
+    bool ransomStretched = false;   // the one held, or the next, has had its extra turn
     bool ransomArmed = false;   // re-rolled at each of its turns; while up, a hit is held
     HardeningBrace hardening;
 

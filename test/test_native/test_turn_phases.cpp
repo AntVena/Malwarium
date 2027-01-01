@@ -904,6 +904,57 @@ void test_attackers_clog_the_rival() {
     CHECK(theirs > 15 && theirs < 27);
 }
 
+// A cast can make a held ransom bigger, or hold one a turn longer, and never the same one twice.
+void test_a_cast_can_work_the_ransom() {
+    const Setup held = [](Combatant& a, Combatant&) {
+        a.linePassives = linePassives(LinePassive::RansomNote);
+        a.ransomPool = 100;
+        a.ransomTurnsLeft = 3;
+    };
+    const Setup none = [](Combatant& a, Combatant&) {
+        a.linePassives = linePassives(LinePassive::RansomNote);
+    };
+    CHECK(swing(defend(0), held).player().ransomPool == 100);
+    CHECK(swing(defend(0).raisesRansom(25), held).player().ransomPool == 125);
+    CHECK(swing(defend(0).raisesRansom(25), none).player().ransomPool == 0);
+
+    // The turn itself counts one off, and the stretch gives it back.
+    const MoveDef longer = defend(0).holdsRansomLonger();
+    CHECK(swing(defend(0), held).player().ransomTurnsLeft == 2);
+    CHECK(swing(longer, held).player().ransomTurnsLeft == 3);
+    // Cast every turn, it still comes due: one turn late, and the next can be stretched again.
+    const auto collectedOn = [](const MoveDef& mv) {
+        Combatant a = fighter(mv, 50), t = fighter(kIdle, 50);
+        a.linePassives = linePassives(LinePassive::RansomNote);
+        a.ransomPool = 100;
+        a.ransomTurnsLeft = 3;
+        Combat c;
+        c.begin(a, t, {Combat::Stakes::Safe, 1});
+        int turns = 0;
+        while (c.player().ransomPool > 0 && turns < 20) {
+            c.step();
+            turns += c.lastByPlayer();
+        }
+        CHECK(!c.player().ransomStretched);
+        return turns;
+    };
+    CHECK(collectedOn(defend(0)) == 3 && collectedOn(longer) == 4);
+
+    // Before there is one, it waits for the next.
+    static MoveDef early, blow;
+    early = defend(0).armsTheRansom().holdsRansomLonger();
+    blow = attack(10);
+    Combatant a = fighter(early, 50), t = fighter(blow, 50);
+    a.linePassives = linePassives(LinePassive::RansomNote);
+    Combat c;
+    c.begin(a, t, {Combat::Stakes::Safe, 1});
+    c.step();
+    c.step();
+    CHECK(c.player().ransomPool == 10 && c.player().ransomTurnsLeft == kRansomHoldTurns + 1);
+    // Off the line it is nothing.
+    CHECK(!swing(longer).player().ransomStretched);
+}
+
 // What the line's moves do with the copies already standing.
 void test_a_cast_can_work_the_swarm() {
     // Two attackers, one of them hurt, and a wounded defender.

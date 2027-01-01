@@ -246,19 +246,20 @@ const MoveDef kMoves[] = {
         .forLine("ransomware").stacksPower(18, 36).pierces(50),
 
     // --- RANSOMWARE, defend: a brace by Power, and what goes unused hardens (HardeningBrace)
-    // Each also arms the ransom, and a hit the ransom holds never touches the brace.
+    // Each also arms the ransom, and a hit the ransom holds never touches the brace. AES Lockbox braces
+    // best, so it keeps its slot; the other two work on the ransom.
     braceMove("aes_lockbox", "AES Lockbox", 14, Stage::Process,
               "Arms the ransom behind a brace scaled by Power. Brace left at your next turn "
               "hardens into DEF for the fight (to +{hardenCap}).")
         .forLine("ransomware").hardensTo(150).armsTheRansom(),
-    braceMove("rsa_vault", "RSA Vault", 22, Stage::Script,
-              "Seals the AES key and arms the ransom. Braces by Power, and brace left at your next "
-              "turn hardens into DEF for the fight (to +{hardenCap}).")
-        .forLine("ransomware").hardensTo(200).armsTheRansom(),
-    braceMove("full_disk_encryption", "Full-Disk Encryption", 30, Stage::Daemon,
-              "Locks the whole drive and arms the ransom. Braces by Power, and brace left at your "
-              "next turn hardens into DEF for the fight (to +{hardenCap}).")
-        .forLine("ransomware").hardensTo(250).armsTheRansom(),
+    braceMove("rsa_vault", "RSA Vault", 11, Stage::Script,
+              "Arms the ransom, and raises one already held by {raise}%. Braces by Power; brace left "
+              "hardens into DEF (to +{hardenCap}).")
+        .forLine("ransomware").hardensTo(150).armsTheRansom().raisesRansom(25),
+    braceMove("full_disk_encryption", "Full-Disk Encryption", 9, Stage::Daemon,
+              "Arms the ransom and holds it 1 turn longer, once. Braces by Power; brace left hardens "
+              "into DEF (to +{hardenCap}).")
+        .forLine("ransomware").hardensTo(150).armsTheRansom().holdsRansomLonger(),
 
     // --- PHISHING, defend: work on the lie
     // None braces. Each does something to the bubble now, and to every one that grows back.

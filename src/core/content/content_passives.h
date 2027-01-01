@@ -18,7 +18,7 @@ namespace mal {
 // speeds.
 // Every ...ByStage array here is Boot, Process, Script, Daemon; an egg cannot fight.
 constexpr int kRansomArmPctByStage[4] = {0, 35, 45, 50};
-constexpr int kRansomHoldTurns = 3;   // also sizes the combat screen's blip row
+constexpr int kRansomHoldTurns = 3;   // one more if stretched (workTheNote); also sizes the combat screen's blip row
 
 // WORKED UP: while a pool is held, each brace turns this % of it into Power and each landed attack
 // turns this % into DEF rating. Read off it, never spent. The Power is toughness too: a Cipher brace

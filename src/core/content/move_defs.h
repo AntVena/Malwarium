@@ -124,6 +124,8 @@ struct MoveDef {
     // Whether casting this holds the next hit outright, where Ransom Note would roll for it.
     // Nothing without the passive.
     bool armsRansom = false;
+    int ransomRaisePct = 0;      // a ransom already held grows by this much of itself
+    bool stretchesRansom = false;   // one more turn on the ransom held, or on the next
 
     // Collects a held ransom early, for this % of it (Combat::collectRansom). Spends the pool, so
     // the caster gives up the turns it would have hardened in.
@@ -209,6 +211,8 @@ struct MoveDef {
         return *this;
     }
     constexpr MoveDef& armsTheRansom() { armsRansom = true; return *this; }
+    constexpr MoveDef& raisesRansom(int pct) { ransomRaisePct = pct; return *this; }
+    constexpr MoveDef& holdsRansomLonger() { stretchesRansom = true; return *this; }
     constexpr MoveDef& tearsDown(int pct) { tearDownPct = pct; return *this; }
     constexpr MoveDef& replaysLast() { replays = true; return *this; }
     constexpr MoveDef& collectsRansom(int pct) { ransomCashPct = pct; return *this; }

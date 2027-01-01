@@ -118,7 +118,8 @@ void drawBackdoorPips(Framebuffer& fb, const Combatant& c, const PassiveStrip& a
 void drawRansomPool(Framebuffer& fb, const Combatant& c, const PassiveStrip& at) {
     const Rect& bar = at.bar;
     drawProgressBar(fb, bar, std::max(0.06f, poolFill(c.ransomPool, c)), palColor(Pal::CALM));
-    drawStepsBeside(fb, at, c.ransomTurnsLeft, kRansomHoldTurns, Pal::CALM);
+    drawStepsBeside(fb, at, c.ransomTurnsLeft, kRansomHoldTurns + (c.ransomStretched ? 1 : 0),
+                    Pal::CALM);
 }
 
 // Passing for Ransomware with nothing held yet: the turns already off the next one.
