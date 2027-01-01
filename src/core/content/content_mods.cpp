@@ -37,7 +37,7 @@ const ModDef kMods[] = {
      false, ItemDef::Rarity::Common, 1, 0, ModEffect::Defense, 9},
     {/*wire=*/70, "nop_sled", "NOP Sled", "+SPD",
      "Land anywhere, keep sliding: {mag} initiative ({magBonus} for Metamorphic).",
-     false, ItemDef::Rarity::Common, 1, 1, ModEffect::Speed, 3, 0, "metamorphic", 5},
+     false, ItemDef::Rarity::Common, 1, 1, ModEffect::Speed, 3, 0, "metamorphic", 4},
     {/*wire=*/1, "clock_speed_boost", "Clock-Speed Boost", "+SPD",
      "Raises battle initiative speed by {mag}.",
      false, ItemDef::Rarity::Common, 1, 2, ModEffect::Speed, 4},
@@ -56,8 +56,10 @@ const ModDef kMods[] = {
      false, ItemDef::Rarity::Uncommon, 1, 6, ModEffect::PowerPct, 10},
     // First-hit cuts do not add: the highest one worn is the only one that counts (mod_state.cpp).
     {/*wire=*/66, "lure_page", "Lure Page", "1ST-CUT",
-     "They hit the copy first: cuts the fight's first hit {mag}% ({magBonus}% for Phishing).",
-     false, ItemDef::Rarity::Uncommon, 1, 7, ModEffect::FirstHitCutPct, 35, 0, "phishing", 25},
+     "Cuts the first hit {mag}% ({magBonus}% for Phishing, whose bubble spills nothing and is back "
+     "a turn sooner).",
+     false, ItemDef::Rarity::Uncommon, 1, 7, ModEffect::FirstHitCutPct, 35, 0, "phishing", 25, nullptr,
+     ModEffect::BubbleNoSpill, 1, 1},
     {/*wire=*/36, "capacitor_bank", "Capacitor Bank", "THORNS",
      "Holds a charge: chips any attacker that hits you for {mag}.",
      false, ItemDef::Rarity::Uncommon, 1, 8, ModEffect::Thorns, 1},
@@ -87,7 +89,7 @@ const ModDef kMods[] = {
      false, ItemDef::Rarity::Uncommon, 2, 13, ModEffect::Defense, 18},
     {/*wire=*/37, "spoof_header", "Spoof Header", "+SPD",
      "Forged and first in the queue: {mag} initiative ({magBonus} for Phishing).",
-     false, ItemDef::Rarity::Uncommon, 2, 14, ModEffect::Speed, 4, 0, "phishing", 6},
+     false, ItemDef::Rarity::Uncommon, 2, 14, ModEffect::Speed, 4, 0, "phishing", 4},
     {/*wire=*/38, "escrow_buffer", "Escrow Buffer", "+HP",
      "Raises max Health by {mag} ({magBonus} for Ransomware).",
      false, ItemDef::Rarity::Uncommon, 2, 15, ModEffect::MaxHealth, 22, 0, "ransomware", 24},
@@ -183,9 +185,10 @@ const ModDef kMods[] = {
      "Attack power rises {mag}% per equipped Attack move.",
      false, ItemDef::Rarity::Uncommon, 3, 34, ModEffect::AttackCountPowerPct, 9},
     {/*wire=*/75, "entropy_seed", "Entropy Seed", "GAMBLE",
-     "{mag}% chance ({magBonus}% Metamorphic) to raise attack power {mag2}% for the fight.",
+     "{mag}% chance of {mag2}% more attack power. Metamorphic: {magBonus}%, and it starts with "
+     "{lineMag} moves learned.",
      false, ItemDef::Rarity::Rare, 3, 34, ModEffect::GambleBattlePowerPct, 30, 45,
-     "metamorphic", 15},
+     "metamorphic", 15, nullptr, ModEffect::OpeningLessons, 4},
     {/*wire=*/24, "bundle_stripper", "Bundle Stripper", "1ST-CUT",
      "First hit taken each fight is cut an extra {mag}%.",
      false, ItemDef::Rarity::Rare, 3, 35, ModEffect::FirstHitCutPct, 60},
@@ -219,15 +222,15 @@ const ModDef kMods[] = {
     {/*wire=*/79, "signature_churn", "Signature Churn", "+SPD",
      "Never twice the same shape: {mag} initiative ({magBonus} for Metamorphic); costs "
      "{mag2}% power.",
-     false, ItemDef::Rarity::Rare, 4, 43, ModEffect::Speed, 7, 6, "metamorphic", 7},
+     false, ItemDef::Rarity::Rare, 4, 43, ModEffect::Speed, 7, 6, "metamorphic", 5},
     {/*wire=*/55, "decoy_peer", "Decoy Peer", "1ST-CUT",
      "Something else answers first: cuts the fight's first hit an extra {mag}%.",
      false, ItemDef::Rarity::Rare, 4, 44, ModEffect::FirstHitCutPct, 70},
     {/*wire=*/76, "whale_hook", "Whale Hook", "+POW/ATK",
-     "Attack power rises {mag}% per equipped Attack move ({magBonus}% for Phishing, whose first "
-     "hook adds {lineMag} more Trust).",
+     "{mag}% power per Attack move ({magBonus}% Phishing, whose first hook adds {lineMag} Trust "
+     "and takes {lineMag2}% max Health).",
      false, ItemDef::Rarity::Rare, 4, 44, ModEffect::AttackCountPowerPct, 12, 0, "phishing", 7, nullptr,
-     ModEffect::FirstHookTrust, 1},
+     ModEffect::FirstHookTrust, 1, 25},
     {/*wire=*/28, "prowlware", "Prowlware", "1ST HIT",
      "Your first damaging hit multiplies by its move's power rank in your kit; weakest is "
      "1x.",
@@ -285,9 +288,10 @@ const ModDef kMods[] = {
      "Every way in is slow and sticky: chips any attacker that hits you for {mag}.",
      false, ItemDef::Rarity::Rare, 5, 55, ModEffect::Thorns, 7},
     {/*wire=*/31, "phishing_rod", "Phishing Rod", "SIPHON+",
-     "A hooked rival loses {mag}% more, to your lures and each time it hands over Power.",
+     "A hooked rival loses {mag}% more to lures and handovers, and hands over {lineMag}% max "
+     "Health per Trust.",
      false, ItemDef::Rarity::Epic, 5, 56, ModEffect::StealAmplifyPct, 75, 0,
-     nullptr, 0, /*requiresLine=*/"phishing"},
+     nullptr, 0, /*requiresLine=*/"phishing", ModEffect::HandoverMaxHealthPct, 4},
     {/*wire=*/65, "dma_breach", "DMA Breach", "PIERCE",
      "Straight to the memory, past every gate the keep has: your hits ignore {mag}% of "
      "enemy defence.",
@@ -332,7 +336,7 @@ const ModDef kMods[] = {
      false, ItemDef::Rarity::Epic, 6, 69, ModEffect::FirstHitCutPct, 72, 0, "trojan", 18},
     {/*wire=*/85, "recompiler", "Recompiler", "+SPD",
      "It rebuilds itself between swings: +{mag} speed ({magBonus} for Metamorphic).",
-     false, ItemDef::Rarity::Epic, 6, 71, ModEffect::Speed, 9, 0, "metamorphic", 9},
+     false, ItemDef::Rarity::Epic, 6, 71, ModEffect::Speed, 9, 0, "metamorphic", 6},
 
     // --- ROCK THE DOCK's own (kTourneyModPool), at the depth of the Bayou it is held in
     {/*wire=*/86, "dongle_reader", "Dongle Reader", "+POW/MOD",

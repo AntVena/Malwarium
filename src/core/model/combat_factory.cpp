@@ -142,6 +142,9 @@ void installEffect(Combatant& c, ModEffect kind, int mag, int mag2) {
         case ModEffect::MoreLockedTricks:
         case ModEffect::FirstHookTrust:
         case ModEffect::RegrownTrust:
+        case ModEffect::BubbleNoSpill:
+        case ModEffect::HandoverMaxHealthPct:
+        case ModEffect::OpeningLessons:
             c.mods.apply(kind, mag, mag2);
             break;
         case ModEffect::PostBattleBits:  // read post-battle by the Game (Packet Sniffer)
@@ -156,7 +159,7 @@ void installEffect(Combatant& c, ModEffect kind, int mag, int mag2) {
 
 void installMod(Combatant& c, const ModDef& m) {
     installEffect(c, m.effectKind, modMagnitudeFor(m, c.line), m.magnitude2);
-    if (modFavours(m, c.line)) installEffect(c, m.lineEffect, m.lineMagnitude, 0);
+    if (modFavours(m, c.line)) installEffect(c, m.lineEffect, m.lineMagnitude, m.lineMagnitude2);
 }
 
 // ECC Memory and Load Balancer declare a % of max Health, and the damage pipeline compares a hit

@@ -5177,8 +5177,8 @@ window.PEDIA_DATA = {
       "rarity": "COMMON",
       "tier": 1,
       "equipLevel": 1,
-      "effect": "Land anywhere, keep sliding: 3 initiative (8 for Metamorphic).",
-      "stats": "SPEED +3 / ON LINE +5",
+      "effect": "Land anywhere, keep sliding: 3 initiative (7 for Metamorphic).",
+      "stats": "SPEED +3 / ON LINE +4",
       "zones": [
         "CITRUS CIRCUIT"
       ],
@@ -5261,8 +5261,8 @@ window.PEDIA_DATA = {
       "rarity": "UNCOMMON",
       "tier": 1,
       "equipLevel": 7,
-      "effect": "They hit the copy first: cuts the fight's first hit 35% (60% for Phishing).",
-      "stats": "1ST HIT CUT 35% / ON LINE +25",
+      "effect": "Cuts the first hit 35% (60% for Phishing, whose bubble spills nothing and is back a turn sooner).",
+      "stats": "1ST HIT CUT 35% / ON LINE +25 / BUBBLE: NO SPILL / REGROWS -1 TURN",
       "zones": [
         "CITRUS CIRCUIT"
       ],
@@ -5373,8 +5373,8 @@ window.PEDIA_DATA = {
       "rarity": "UNCOMMON",
       "tier": 2,
       "equipLevel": 14,
-      "effect": "Forged and first in the queue: 4 initiative (10 for Phishing).",
-      "stats": "SPEED +4 / ON LINE +6",
+      "effect": "Forged and first in the queue: 4 initiative (8 for Phishing).",
+      "stats": "SPEED +4 / ON LINE +4",
       "zones": [
         "THE PIRATE BAYOU"
       ],
@@ -5767,8 +5767,8 @@ window.PEDIA_DATA = {
       "rarity": "RARE",
       "tier": 3,
       "equipLevel": 34,
-      "effect": "30% chance (45% Metamorphic) to raise attack power 45% for the fight.",
-      "stats": "CHANCE 30% / POWER +45% / ON LINE +15",
+      "effect": "30% chance of 45% more attack power. Metamorphic: 45%, and it starts with 4 moves learned.",
+      "stats": "CHANCE 30% / POWER +45% / ON LINE +15 / LEARNED +4",
       "zones": [
         "NET-SEA CROSSING"
       ],
@@ -5907,8 +5907,8 @@ window.PEDIA_DATA = {
       "rarity": "RARE",
       "tier": 4,
       "equipLevel": 43,
-      "effect": "Never twice the same shape: 7 initiative (14 for Metamorphic); costs 6% power.",
-      "stats": "SPEED +7 / POWER -6% / ON LINE +7",
+      "effect": "Never twice the same shape: 7 initiative (12 for Metamorphic); costs 6% power.",
+      "stats": "SPEED +7 / POWER -6% / ON LINE +5",
       "zones": [
         "NAPSTORRENT MOORS"
       ],
@@ -5935,8 +5935,8 @@ window.PEDIA_DATA = {
       "rarity": "RARE",
       "tier": 4,
       "equipLevel": 44,
-      "effect": "Attack power rises 12% per equipped Attack move (19% for Phishing, whose first hook adds 1 more Trust).",
-      "stats": "POWER/ATK +12% / ON LINE +7 / 1ST HOOK TRUST +1",
+      "effect": "12% power per Attack move (19% Phishing, whose first hook adds 1 Trust and takes 25% max Health).",
+      "stats": "POWER/ATK +12% / ON LINE +7 / 1ST HOOK TRUST +1 / 1ST HOOK HP -25%",
       "zones": [
         "NAPSTORRENT MOORS"
       ],
@@ -6171,8 +6171,8 @@ window.PEDIA_DATA = {
       "rarity": "EPIC",
       "tier": 5,
       "equipLevel": 56,
-      "effect": "A hooked rival loses 75% more, to your lures and each time it hands over Power.",
-      "stats": "REEL +75%",
+      "effect": "A hooked rival loses 75% more to lures and handovers, and hands over 4% max Health per Trust.",
+      "stats": "REEL +75% / HP PER TRUST -4%",
       "zones": [
         "DEEPWEB DIVE",
         "DARKWEB CRAWL"
@@ -6351,8 +6351,8 @@ window.PEDIA_DATA = {
       "rarity": "EPIC",
       "tier": 6,
       "equipLevel": 71,
-      "effect": "It rebuilds itself between swings: +9 speed (18 for Metamorphic).",
-      "stats": "SPEED +9 / ON LINE +9",
+      "effect": "It rebuilds itself between swings: +9 speed (15 for Metamorphic).",
+      "stats": "SPEED +9 / ON LINE +6",
       "zones": [
         "THE SILK LODE",
         "DARKWEB CRAWL"

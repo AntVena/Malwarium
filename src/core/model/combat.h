@@ -249,7 +249,7 @@ private:
     void applyStealTrack(Combatant& actor, Combatant& target, const MoveDef& mv);
     void applyCrewOnHit(Combatant& actor, int dmg);
     void stackLockoutPower(Combatant& actor, Combatant& target, const MoveDef& mv);
-    void setTheHook(Combatant& actor, const MoveDef& mv);
+    void setTheHook(Combatant& actor, Combatant& target, const MoveDef& mv);
     void siphonPower(Combatant& actor, Combatant& target, int pct);
     void siphonDefense(Combatant& actor, Combatant& target, int pct);
     void siphonMaxHealth(Combatant& actor, Combatant& target, int pct);
@@ -277,6 +277,7 @@ private:
     void settleOpening();
     void readRivalMods();
     void dealWildHand(Combatant& c);
+    void learnAhead(Combatant& c, int lessons);
     const MoveDef* replayOf(const MoveDef& mv, const Combatant& target) const;
     void tearDown(Combatant& target, int pct);
     void checkOutcome();

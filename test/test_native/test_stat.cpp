@@ -352,10 +352,13 @@ void test_every_item_and_mod_number_is_in_its_readout() {
             CHECK(!sameReadout(d, other));
         }
         for (int ModDef::* number : {&ModDef::magnitude, &ModDef::magnitude2,
-                                     &ModDef::affinityBonus, &ModDef::lineMagnitude}) {
+                                     &ModDef::affinityBonus, &ModDef::lineMagnitude,
+                                     &ModDef::lineMagnitude2}) {
             // On or off, whatever the number.
             if (d.*number == 0 || d.effectKind == ModEffect::ScrambleWard) continue;
-            if (number == &ModDef::lineMagnitude && d.lineEffect == ModEffect::CopyThorns) continue;
+            if (number == &ModDef::lineMagnitude &&
+                (d.lineEffect == ModEffect::CopyThorns || d.lineEffect == ModEffect::BubbleNoSpill))
+                continue;
             ModDef other = d;
             other.*number += 1;
             CHECK(!sameReadout(d, other));

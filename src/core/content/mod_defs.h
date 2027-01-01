@@ -64,8 +64,14 @@ enum class ModEffect : uint8_t {
     CopyThorns,           // Worm: its thorns answer a hit on a copy too
     OpeningCopies,        // Worm: this many copies on the rival at the bell (kOpeningCopy)
     MoreLockedTricks,     // Ransomware: a new ransom locks this many more trick moves
-    FirstHookTrust,       // Phishing: the fight's first hook adds this much more Trust
+    // Phishing: the fight's first hook adds this much more Trust, and takes magnitude2% max Health.
+    FirstHookTrust,
     RegrownTrust,         // Phishing: a bubble that grows back adds this much Trust
+    // Phishing: none of an attack gets past the bubble it breaks, and new ones come magnitude2
+    // turns sooner.
+    BubbleNoSpill,
+    HandoverMaxHealthPct, // Phishing: each handover takes this % of max Health too, for each Trust
+    OpeningLessons,       // Metamorphic: this many common moves already learned at the bell
 
     // --- The arena's --------------------------------------------------------------
     // Each reads something only a PET brings to a fight (mods, a line passive, a stat worth
@@ -102,13 +108,15 @@ struct ModDef {
     int affinityBonus = 0;             // +magnitude added when the pet's line == `line`
     // Only a pet of this line may EQUIP it (modFit, core/model/mod_fit.h). It drops for anyone.
     const char* requiresLine = nullptr;
-    // What a pet of `line` gets besides the bigger number.
+    // What a pet of `line` or `requiresLine` gets besides the bigger number.
     ModEffect lineEffect = ModEffect::None;
     int lineMagnitude = 0;
+    int lineMagnitude2 = 0;
 };
 
 inline bool modFavours(const ModDef& m, const char* petLine) {
-    return m.line && petLine && std::strcmp(m.line, petLine) == 0;
+    const char* own = m.line ? m.line : m.requiresLine;
+    return own && petLine && std::strcmp(own, petLine) == 0;
 }
 
 inline int modEquipLevel(const ModDef& m) { return m.equipLevel; }

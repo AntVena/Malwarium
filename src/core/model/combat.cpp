@@ -102,6 +102,15 @@ void Combat::settleOpening() {
 void Combat::setOut(Combatant& c) {
     for (int i = c.mods.mag(ModEffect::OpeningTraps); i > 0; --i) layTrojanTrap(c, kOpeningTrap);
     for (int i = c.mods.mag(ModEffect::OpeningCopies); i > 0; --i) spawnFrom(c, kOpeningCopy);
+    c.bubbleSooner += c.mods.mag2(ModEffect::BubbleNoSpill);
+    learnAhead(c, c.mods.mag(ModEffect::OpeningLessons));
+}
+
+// Out of the hand it was dealt, a slot at a time, so what it knows is what it will roll.
+void Combat::learnAhead(Combatant& c, int lessons) {
+    for (int card = 0; card < std::max(kWildHandAttacks, kWildHandDefends); ++card)
+        for (const WildPool& pool : c.wildPools)
+            if (lessons > 0 && card < pool.hand && polymorphAbsorb(c, pool.rows[card])) --lessons;
 }
 
 // The common moves this pet has to try, the same ones in every slot of a kind.
@@ -233,7 +242,10 @@ void Combat::applyEffect(Combatant& actor, Combatant& target, const MoveDef* mv,
     if (dmg > 0 && target.shieldHp > 0)
         plantDot(actor, target.bubbleDot * (100 - actor.mods.mag(ModEffect::FaradayCut)) / 100,
                  target.bubbleDotTurns);
+    const bool bubbled = target.shieldHp > 0;
     dmg = soakShieldPool(target, dmg);
+    // Here and not in the soak, so a ransom still pays through a bubble. Its riders land.
+    if (bubbled && target.mods.mag(ModEffect::BubbleNoSpill) > 0) dmg = 0;
     dmg = springTrojanTrap(actor, target, dmg, baseDmg);
     // Below 0 is allowed, here and wherever Health is spent: a death-save weighs how far
     // (checkOutcome, which owns the floor).
@@ -321,7 +333,7 @@ void Combat::payCaster(Combatant& actor, Combatant& target, const MoveDef& mv, i
         actor.ransomPool * kRansomStrikeDefensePctByStage[stageIndex(actor.stage)] / 100;
     applyStealTrack(actor, target, mv);
     // After the steal, so the hit that sets the hook is not one that reels.
-    if (hasLinePassive(actor.linePassives, LinePassive::Lure)) setTheHook(actor, mv);
+    if (hasLinePassive(actor.linePassives, LinePassive::Lure)) setTheHook(actor, target, mv);
     applyCrewOnHit(actor, dealt);
     stackLockoutPower(actor, target, mv);
     if (mv.hardenOnHit > 0)
@@ -333,11 +345,15 @@ void Combat::payCaster(Combatant& actor, Combatant& target, const MoveDef& mv, i
     }
 }
 
-void Combat::setTheHook(Combatant& actor, const MoveDef& mv) {
+void Combat::setTheHook(Combatant& actor, Combatant& target, const MoveDef& mv) {
     if (!moveIsLure(mv)) return;
     if (actor.shieldHp > 0) {
-        const int first = actor.mods.spend(ModEffect::FirstHookTrust)
-                              ? actor.mods.mag(ModEffect::FirstHookTrust) : 0;
+        int first = 0;
+        if (actor.mods.spend(ModEffect::FirstHookTrust)) {
+            first = actor.mods.mag(ModEffect::FirstHookTrust);
+            if (!statsFloored(target))
+                siphonMaxHealth(actor, target, actor.mods.mag2(ModEffect::FirstHookTrust));
+        }
         actor.trust = std::min(kPhishTrustMax, actor.trust + 1 + mv.trustGain + first);
         actor.conDoubled = actor.conDoubled || mv.doublesCon;
         return;
@@ -858,9 +874,12 @@ void Combat::handOver(Combatant& hooked, Combatant& phisher) {
     if (phisher.liveTrust() <= 0 || !hasLinePassive(phisher.linePassives, LinePassive::Lure)) return;
     const int share = kPhishTrustPowerPctByStage[stageIndex(phisher.stage)];
     const int amplified = 100 + phisher.mods.mag(ModEffect::StealAmplifyPct);
-    if (!statsFloored(hooked))
-        siphonPower(phisher, hooked,
-                    conTakes(phisher, phisher.conDoubled ? 2 * share : share) * amplified / 100);
+    const int times = phisher.conDoubled ? 2 : 1;
+    if (!statsFloored(hooked)) {
+        siphonPower(phisher, hooked, conTakes(phisher, times * share) * amplified / 100);
+        siphonMaxHealth(phisher, hooked, times * phisher.liveTrust() *
+                                             phisher.mods.mag(ModEffect::HandoverMaxHealthPct));
+    }
     phisher.conDoubled = false;
 }
 

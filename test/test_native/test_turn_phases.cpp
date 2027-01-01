@@ -2,6 +2,7 @@
 // how it picks and commits a cast, what a Defend lays down, and who is dealt the next one.
 #include "test_gates.h"
 
+#include <algorithm>
 #include <set>
 #include <utility>
 
@@ -998,6 +999,30 @@ void test_a_line_mod_adds_to_its_line() {
     CHECK(swing(lure, whale).player().trust == 2);          // one, and one more
     CHECK(swing(hook, whale).player().trust == 3);          // on top of the move's own
 
+    // And the catch: a share of max Health, once.
+    const Combat landed = swing(lure, [](Combatant& a, Combatant&) {
+        a.linePassives = linePassives(LinePassive::Lure);
+        a.bubbleThickPct = 900;
+        a.mods.arm(ModEffect::FirstHookTrust, 1, 12);
+    }, 2);
+    CHECK(landed.enemy().maxHealth == kBody * 88 / 100);
+    CHECK(landed.player().maxHealth == kBody * 112 / 100);
+
+    // The bubble that breaks takes the whole blow with it, and the next blow lands.
+    const auto popped = [&](bool page, int blows) {
+        static const MoveDef blow = attack(500);
+        Combatant a = fighter(blow, 1000), t = fighter(kIdle, 1);
+        phisher(t);
+        t.bubbleThickPct = 0;
+        if (page) t.mods.arm(ModEffect::BubbleNoSpill, 1);
+        Combat c;
+        c.begin(a, t, {Combat::Stakes::Safe, 1, Combat::Opener::BySpeed, a.health});
+        for (int i = 0; i < blows; ++i) c.step();
+        CHECK(c.enemy().shieldHp <= 0);
+        return kBody - c.enemy().health;
+    };
+    CHECK(popped(false, 1) > 0 && popped(true, 1) == 0 && popped(true, 2) > 0);
+
     // A bubble that grows back: on top of what the con kept, and never the first of the fight.
     const auto regrown = [&](int trust, int backIn) {
         Combatant a = fighter(kIdle, 50), t = fighter(kIdle, 50);
@@ -1027,6 +1052,19 @@ void test_a_line_mod_adds_to_its_line() {
         return 100 - c.enemy().powerMultPct;
     };
     CHECK(handed(0) > 0 && handed(100) == 2 * handed(0));
+    const auto healthHanded = [&](int trust, bool doubled) {
+        Combatant a = fighter(kIdle, 50), t = fighter(kIdle, 100);
+        phisher(a);
+        a.trust = trust;
+        a.conDoubled = doubled;
+        a.mods.arm(ModEffect::HandoverMaxHealthPct, 2);
+        Combat c;
+        c.begin(a, t, {Combat::Stakes::Safe, 1, Combat::Opener::Enemy});
+        c.step();
+        return kBody - c.enemy().maxHealth;
+    };
+    CHECK(healthHanded(0, false) == 0 && healthHanded(1, false) == 20);
+    CHECK(healthHanded(3, false) == 60 && healthHanded(3, true) == 120);
 
     const MoveDef strip = attack(10).strips(10);
     CHECK(swing(strip, [](Combatant& a, Combatant&) {
@@ -1071,6 +1109,30 @@ void test_a_line_mod_sets_out_at_the_bell() {
     CHECK(worm.wormReplicaCount == 1 && !worm.wormReplicas[0].defender && worm.swarmRow);
     CHECK(worm.wormReplicas[0].attack == wormAttackerDamage(worm, 8, 60));
     CHECK(opening("trojan", "mass_mailer").wormReplicaCount == 0);
+    CHECK(opening("phishing", "lure_page").bubbleSooner == 1);
+    CHECK(opening("worm", "lure_page").bubbleSooner == 0);
+    CHECK(opening("phishing", "phishing_rod").mods.mag(ModEffect::HandoverMaxHealthPct) > 0);
+
+    // Entropy Seed teaches out of the hand this fight dealt, and each lesson pays.
+    const auto morph = [&](bool seed) {
+        Combatant p = mkCombatant(r, "P", 300, 10, {"instruction_swap"});
+        p.creature = r.creature("cuttlefork");
+        p.setLine(r, "metamorphic");
+        p.stage = Stage::Script;
+        buildWildPools(r, p, p.stage);
+        if (seed) fitCopiedMod(p, *r.mod("entropy_seed"));
+        Combat c;
+        c.begin(p, mkCombatant(r, "E", 300, 10, {"checksum_guard"}), {Combat::Stakes::Safe, 1});
+        return c.player();
+    };
+    const Combatant seeded = morph(true);
+    CHECK(morph(false).absorbedCount == 0 && seeded.absorbedCount > 1);
+    for (int i = 0; i < seeded.absorbedCount; ++i) {
+        const WildPool& pool = seeded.wildPools[0];
+        CHECK(!seeded.absorbed[i]->line);
+        CHECK(std::find(pool.rows.begin(), pool.rows.begin() + pool.hand, seeded.absorbed[i]) !=
+              pool.rows.begin() + pool.hand);
+    }
 }
 
 // Ransom Locker: a second trick goes with the first, and there is always a move left to make.

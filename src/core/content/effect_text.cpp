@@ -168,6 +168,7 @@ EffectText effectText(const ModDef& d) {
         {"bonus", d.affinityBonus},
         {"magBonus", d.magnitude + d.affinityBonus},  // the with-affinity total
         {"lineMag", d.lineMagnitude},
+        {"lineMag2", d.lineMagnitude2},
         {"tier", d.powerTier},
     };
     return expand(d.effect, toks);
@@ -431,8 +432,17 @@ static void addModRows(SpecBuilder& s, ModEffect kind, int mag, int mag2) {
         case ModEffect::CopyThorns: s.flag("COPY THORNS"); break;
         case ModEffect::OpeningCopies: s.add("COPIES OUT", "%+d", mag); break;
         case ModEffect::MoreLockedTricks: s.add("LOCKS", "%+d", mag); break;
-        case ModEffect::FirstHookTrust: s.add("1ST HOOK TRUST", "%+d", mag); break;
+        case ModEffect::FirstHookTrust:
+            s.add("1ST HOOK TRUST", "%+d", mag);
+            if (mag2) s.add("1ST HOOK HP", "-%d%%", mag2);
+            break;
         case ModEffect::RegrownTrust: s.add("REGROWN TRUST", "%+d", mag); break;
+        case ModEffect::BubbleNoSpill:
+            s.flag("BUBBLE: NO SPILL");
+            if (mag2) s.add("REGROWS", "-%d TURN", mag2);
+            break;
+        case ModEffect::HandoverMaxHealthPct: s.add("HP PER TRUST", "-%d%%", mag); break;
+        case ModEffect::OpeningLessons: s.add("LEARNED", "%+d", mag); break;
     }
 }
 
@@ -440,7 +450,7 @@ SpecRows specRows(const ModDef& d) {
     SpecBuilder s;
     addModRows(s, d.effectKind, d.magnitude, d.magnitude2);
     if (d.affinityBonus) s.add("ON LINE", "%+d", d.affinityBonus);
-    addModRows(s, d.lineEffect, d.lineMagnitude, 0);
+    addModRows(s, d.lineEffect, d.lineMagnitude, d.lineMagnitude2);
     return s.out;
 }
 

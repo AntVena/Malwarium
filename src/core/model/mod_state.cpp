@@ -50,6 +50,9 @@ constexpr ModRule kModRules[] = {
     {ModEffect::MoreLockedTricks,     ModCombine::HighestMag,  kLockedTricksMax - 1, false},
     {ModEffect::FirstHookTrust,       ModCombine::HighestMag,  0,   true},
     {ModEffect::RegrownTrust,         ModCombine::HighestMag,  0,   false},
+    {ModEffect::BubbleNoSpill,        ModCombine::HighestMag,  0,   false},
+    {ModEffect::HandoverMaxHealthPct, ModCombine::HighestMag,  0,   false},
+    {ModEffect::OpeningLessons,       ModCombine::HighestMag,  0,   false},
 };
 
 }  // namespace
