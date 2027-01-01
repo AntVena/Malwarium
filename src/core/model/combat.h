@@ -186,6 +186,7 @@ private:
     void hardenBrace(Combatant& actor, Combatant& target);
     bool settleRansom(Combatant& actor, Combatant& target, Side side);
     bool spendStun(Combatant& actor, Side side);
+    void takeCast(Combatant& actor, Combatant& target, Side side);
     TurnCast pickCast(Combatant& actor, Side side);
     bool backfire(Combatant& actor, Combatant& target, const TurnCast& cast, Side side);
     bool windUpChannel(Combatant& actor, const TurnCast& cast, Side side);

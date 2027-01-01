@@ -63,7 +63,7 @@ int sharedPips(const Combatant& c) {
 void dropDisguise(Combatant& c) {
     c.linePassives &= static_cast<LinePassives>(~c.disguise);
     c.trust = c.shieldHp = c.bubbleBackIn = 0;
-    c.conCovered = false;
+    c.conCovered = c.conDoubled = false;
     for (WormReplica& r : c.wormReplicas) r = WormReplica{};
     c.wormReplicaCount = 0;
     c.backdoorMarks = 0;
@@ -80,7 +80,8 @@ void wearLine(Combatant& c, LinePassives line, const MoveDef& m) {
         c.disguise = line;
         c.linePassives |= line;
     }
-    if (hasLinePassive(line, LinePassive::Lure)) c.trust = pips;
+    // From behind a bubble the cast raises its own Trust as it lands (Combat::setTheHook).
+    if (hasLinePassive(line, LinePassive::Lure) && c.shieldHp <= 0) c.trust = pips;
     if (hasLinePassive(line, LinePassive::Backdoor)) c.backdoorMarks = pips;
     if (hasLinePassive(line, LinePassive::RansomNote)) c.ransomPips = pips;
     if (hasLinePassive(line, LinePassive::Replication)) {
@@ -142,6 +143,7 @@ uint32_t moveEffectMask(const MoveDef& m) {
     set(m.stealDefensePct > 0);
     set(m.stealMaxHpPct > 0);
     set(m.trustGain > 0);
+    set(m.doublesCon);
     set(m.bubbleMendPct > 0);
     set(m.bubbleSooner > 0);
     set(m.bubbleDot > 0);

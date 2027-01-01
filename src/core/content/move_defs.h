@@ -51,8 +51,10 @@ struct MoveDef {
                                   // current Health clamps down to its new ceiling
     bool reels = false;          // a Phishing lure: its thefts are multiplied by the caster's
                                   // Trust (kPhishTrustMax)
-    int trustGain = 0;           // Trust it adds on landing; with the bubble down, it brings the
+    int trustGain = 0;           // Trust it adds on landing, past the one every lure does; with the bubble down, it brings the
                                   // next one that many turns sooner
+
+    bool doublesCon = false;     // the next handover is twice as big, if the bubble lasts to see it
 
     // --- The bubble (Phishing, content_passives.h) -------------------------------
     // Each of its Defends does something to the bubble now, and to every later one.
@@ -141,6 +143,7 @@ struct MoveDef {
     constexpr MoveDef& stealsDefense(int pct) { stealDefensePct = pct; return *this; }
     constexpr MoveDef& stealsMaxHealth(int pct) { stealMaxHpPct = pct; return *this; }
     constexpr MoveDef& reelsIn() { reels = true; return *this; }
+    constexpr MoveDef& doublesTheCon() { doublesCon = true; return *this; }
     constexpr MoveDef& gainsTrust(int by) { trustGain = by; return *this; }
     constexpr MoveDef& stacksPower(int pct, int cap) {
         stackPowerPct = pct;
@@ -211,13 +214,16 @@ inline bool moveWorksOnBubble(const MoveDef& m) {
     return m.bubbleMendPct > 0 || m.bubbleSooner > 0 || m.bubbleDot > 0;
 }
 
+// Whether landing `m` works a con: a Phishing attack, which hooks the rival and then raises Trust.
+inline bool moveIsLure(const MoveDef& m) { return m.reels || m.trustGain > 0 || m.doublesCon; }
+
 // Whether `m` fights by anything but strength: it takes a turn, a stat or a plan off the rival, or
 // leaves something on the board to do its work. Hitting, bracing, growing and piercing are honest.
 // It is what a ransom holds (Combat::holdATrick).
 inline bool moveIsTrick(const MoveDef& m) {
     return m.lockTurns > 0 || m.dotDamage > 0 || m.scrambleTurns > 0 || m.stealPowerPct > 0 ||
            m.stealDefensePct > 0 || m.stealMaxHpPct > 0 || m.stripDefense > 0 ||
-           m.tearDownPct > 0 || m.trapArm > 0 || m.replicaSpawn > 0 || m.trustGain > 0 ||
+           m.tearDownPct > 0 || m.trapArm > 0 || m.replicaSpawn > 0 || moveIsLure(m) ||
            moveWorksOnBubble(m) || m.replays || moveIsWildcard(m);
 }
 

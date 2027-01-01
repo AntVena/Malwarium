@@ -370,10 +370,10 @@ void test_steals_stop_at_what_is_there() {
     CHECK(swing(shrink).enemy().maxHealth == kBody);
 }
 
-// ON THE HOOK. A hit from behind a bubble hooks the rival, which hands over more Power at each of
-// its turns until the bubble breaks.
+// ON THE HOOK. The line's own attacks set the hook from behind a bubble and raise the Trust, and the
+// rival pays for it at the end of each turn it takes.
 void test_a_con_runs_until_it_is_found_out() {
-    static const MoveDef hit = attack(10);
+    static const MoveDef lure = attack(10).reelsIn();
     const Setup disguised = [](Combatant& a, Combatant& t) {
         a.linePassives = linePassives(LinePassive::Lure);
         a.shieldHp = 100;
@@ -381,19 +381,20 @@ void test_a_con_runs_until_it_is_found_out() {
         a.speed = t.speed = 50;                       // turn about
         a.stage = Stage::Daemon;
     };
-    CHECK(swing(hit, disguised).player().trust == 1);
-    CHECK(swing(hit, [](Combatant& a, Combatant&) { a.shieldHp = 100; }).player().trust == 0);
-    CHECK(swing(hit, [](Combatant& a, Combatant&) {
+    CHECK(swing(lure, disguised).player().trust == 1);
+    CHECK(swing(attack(10), disguised, 5).player().trust == 0);   // anybody's hit is no lure
+    CHECK(swing(lure, [](Combatant& a, Combatant&) { a.shieldHp = 100; }).player().trust == 0);
+    CHECK(swing(lure, [](Combatant& a, Combatant&) {
         a.linePassives = linePassives(LinePassive::Lure);
         a.bubbleBackIn = 9;
     }).player().trust == 0);
-    CHECK(swing(attack(0), disguised).player().trust == 0);   // it has to land
+    CHECK(swing(attack(0).reelsIn(), disguised).player().trust == 0);   // it has to land
 
-    // Hooked, then x1, x2, x3 and x3 again, each of what is left.
+    // A lure a turn, so x1, x2, x3 and x3 again, each of what is left.
     const int step = kPhishTrustPowerPctByStage[stageIndex(Stage::Daemon)];
     int left = 100, got = 100;
     for (int turns = 1; turns <= 5; ++turns) {
-        const Combat c = swing(hit, disguised, 2 * turns - 1);
+        const Combat c = swing(lure, disguised, 2 * turns - 1);
         CHECK(c.enemy().powerMultPct == left && c.player().powerMultPct == got);
         CHECK(c.player().trust == std::min(turns, kPhishTrustMax));
         // What it has won so far makes it take more.
@@ -402,23 +403,56 @@ void test_a_con_runs_until_it_is_found_out() {
         got += gave * kStealPowerGainPct / 100;
     }
 
-    // A stunned rival believes it all the same, and one that cannot be lowered gives nothing.
-    CHECK(swing(hit, [](Combatant& a, Combatant& t) {
+    // Nobody working it: it goes on paying, and the Trust stays where it was.
+    const auto standing = [](int stunned, CrewExploitKind held) {
+        Combatant a = fighter(kIdle, 1), t = fighter(kIdle, 100);
         a.linePassives = linePassives(LinePassive::Lure);
-        a.stage = Stage::Daemon;
         a.shieldHp = 100;
         a.bubbleThickPct = 900;
-        a.speed = t.speed;
-        t.lockedTurnsLeft = 1;
-    }, 2).enemy().powerMultPct < 100);
-    CHECK(swing(hit, [](Combatant& a, Combatant& t) {
+        a.trust = 2;
+        t.lockedTurnsLeft = stunned;
+        t.crewExploit.kind = held;
+        Combat c;
+        c.begin(a, t, {Combat::Stakes::Safe, 1, Combat::Opener::Enemy});
+        for (int i = 0; i < 3; ++i) c.step();
+        CHECK(c.player().trust == 2);
+        return c.enemy().powerMultPct;
+    };
+    CHECK(standing(0, CrewExploitKind::None) < 100);
+    // A turn lost to a stun pays nothing, and neither does a rival that cannot be lowered.
+    CHECK(standing(3, CrewExploitKind::None) == 100);
+    CHECK(standing(2, CrewExploitKind::None) < 100);
+    CHECK(standing(0, CrewExploitKind::ResetStatsAndFloor) == 100);
+}
+
+// Vish-Hold: the next handover twice over, if the bubble is still there when it comes.
+void test_a_held_line_doubles_one_handover() {
+    const auto after = [](int shield, int rivalHit, int stunned, int turns) {
+        static MoveDef vish, blow;
+        vish = attack(5).doublesTheCon();
+        blow = rivalHit ? attack(rivalHit) : kIdle;
+        Combatant a = fighter(vish, 50), t = fighter(blow, 50);
         a.linePassives = linePassives(LinePassive::Lure);
-        a.stage = Stage::Daemon;
-        a.shieldHp = 100;
+        a.shieldHp = shield;
         a.bubbleThickPct = 900;
-        a.speed = t.speed;
-        t.crewExploit.kind = CrewExploitKind::ResetStatsAndFloor;
-    }, 2).enemy().powerMultPct == 100);
+        t.lockedTurnsLeft = stunned;
+        Combat c;
+        c.begin(a, t, {Combat::Stakes::Safe, 1});
+        for (int i = 0; i < turns; ++i) c.step();
+        return c;
+    };
+    const int step = kPhishTrustPowerPctByStage[stageIndex(Stage::Daemon)];
+    CHECK(after(100, 0, 0, 1).player().conDoubled && after(100, 0, 0, 1).player().trust == 1);
+    const Combat paid = after(100, 0, 0, 2);
+    CHECK(paid.enemy().powerMultPct == 100 - 2 * step && !paid.player().conDoubled);
+    // The rival swings first, so breaking the bubble is the answer to it.
+    const Combat popped = after(5, 50, 0, 2);
+    CHECK(popped.enemy().powerMultPct == 100 && !popped.player().conDoubled);
+    // A frozen one has not had its say yet.
+    const Combat frozen = after(100, 0, 1, 2);
+    CHECK(frozen.enemy().powerMultPct == 100 && frozen.player().conDoubled);
+    // Nothing to hide behind, nobody on the line.
+    CHECK(!after(0, 0, 0, 1).player().conDoubled || after(0, 0, 0, 1).player().shieldHp > 0);
 }
 
 // The bubble breaking ends the con, however it breaks, and gives back nothing.
@@ -435,18 +469,19 @@ void test_a_broken_bubble_is_the_con_found_out() {
         Combat c;
         c.begin(a, t, {Combat::Stakes::Safe, 1, Combat::Opener::Enemy});
         c.step();
-        CHECK(c.player().powerMultPct > 100);
+        // It swings before it pays, so a con it breaks costs it nothing.
+        CHECK((c.player().powerMultPct > 100) == (c.player().trust > 0));
         CHECK(c.lastFoundOut().happened == (c.player().trust == 0));
         if (c.lastFoundOut().happened) CHECK(c.lastFoundOut().onPlayer);
         CHECK(!c.lastFoundOut().covered);
         return c;
     };
     CHECK(struck(100, 0).player().trust == 3);
-    // The Power it hands over first leaves its 10 an 8: soaked whole, and the bubble broken by it.
-    CHECK(struck(8, 0).player().trust == 0 && struck(8, 0).lastDamage() == 0);
+    // Soaked whole, and the bubble broken by it.
+    CHECK(struck(10, 0).player().trust == 0 && struck(10, 0).lastDamage() == 0);
     CHECK(struck(4, 0).player().trust == 0);
     CHECK(struck(100, 100).player().trust == 0);
-    Combat c = struck(8, 0);
+    Combat c = struck(10, 0);
     c.step();
     CHECK(!c.lastFoundOut().happened);                 // told once
 }

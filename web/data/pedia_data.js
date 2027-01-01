@@ -7207,6 +7207,18 @@ window.PEDIA_DATA = {
       "icon": "assets/icons/ICON_LINE_PHISHING.png"
     },
     {
+      "id": "vish_hold",
+      "name": "Vish-Hold",
+      "kind": "ATK",
+      "power": 5,
+      "turns": 1,
+      "minStage": "Daemon",
+      "desc": "Keeps them on the line: the next Power they hand over is doubled. If the bubble breaks first, it was for nothing.",
+      "stats": "ATK 5 / NEXT TAKE X2",
+      "group": "phishing",
+      "icon": "assets/icons/ICON_LINE_PHISHING.png"
+    },
+    {
       "id": "backdoor_breach",
       "name": "Backdoor-Breach",
       "kind": "ATK",
@@ -7349,18 +7361,6 @@ window.PEDIA_DATA = {
       "stats": "DEF 25 / SPAWN DEF / COPY HP 12%",
       "group": "worm",
       "icon": "assets/icons/ICON_LINE_WORM.png"
-    },
-    {
-      "id": "vish_hold",
-      "name": "Vish-Hold",
-      "kind": "ATK",
-      "power": 0,
-      "turns": 1,
-      "minStage": "Daemon",
-      "desc": "Calls the mark and keeps them on hold - frozen for 3 turns.",
-      "stats": "ATK 0 / PASSES SHIELDS / FREEZE 3",
-      "group": "phishing",
-      "icon": "assets/icons/ICON_LINE_PHISHING.png"
     },
     {
       "id": "sleeper_dropper",

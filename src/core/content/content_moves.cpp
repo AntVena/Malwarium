@@ -288,6 +288,10 @@ const MoveDef kMoves[] = {
                "Lands the big one: takes {stealMaxHp}% of its max Health for the fight, times your "
                "Trust.")
         .forLine("phishing").stealsMaxHealth(7).reelsIn(),
+    attackMove("vish_hold", "Vish-Hold", 5, Stage::Daemon,
+               "Keeps them on the line: the next Power they hand over is doubled. If the bubble "
+               "breaks first, it was for nothing.")
+        .forLine("phishing").doublesTheCon(),
 
     // --- TROJAN, attack: takes the armour off, for the fight
     // What a trap throws back lands on the same bared pet, so each half feeds the other. Once it is
@@ -351,12 +355,7 @@ const MoveDef kMoves[] = {
         .forLine("worm").spawnsDefender(12),
 
     // --- PURE RIDERS: no damage, so nothing can stand in front of the effect
-    // Every defence works by eating damage (combat.h). Phishing's opens late, because until Daemon
-    // the line has one attack slot and this would be its only attack. Rot stacks on recast, so it
-    // starts low.
-    attackMove("vish_hold", "Vish-Hold", 0, Stage::Daemon,
-               "Calls the mark and keeps them on hold - frozen for {lock} turns.")
-        .forLine("phishing").locks(3),
+    // Every defence works by eating damage (combat.h). Rot stacks on recast, so it starts low.
     attackMove("sleeper_dropper", "Sleeper-Dropper", 0, Stage::Script,
                "Leaves another payload behind and walks away - +{dot} a turn, for {dotTurns}.")
         .forLine("trojan").rots(4, 6),

@@ -128,8 +128,18 @@ that moment, and nothing on the screen said so.
 
 ## 4. Phishing: a lie that works until it is found out
 
-**The victim keeps handing things over because it still believes you.** A hit from behind the bubble
-hooks the rival, the rival gives up Power on its own turns, and Trust climbs while it does.
+**The victim keeps handing things over because it still believes you.** An attack of the line's from
+behind the bubble hooks the rival, each one after raises Trust, and the rival gives up Power on its own
+turns.
+
+**The con has to be worked.** When any hit could set the hook and Trust climbed by itself, a kit of
+common moves did as well as the line's own, and the moves had nothing to do. The bubble is free and the
+con is not.
+
+**The rival always gets its swing.** It pays at the end of a turn it really took. A freeze keeps the
+bubble safe and stops the payment, so no pairing of a stun and a drain can take away the answer to this
+line, which is to hit it hard. Vish-Hold is the same bargain made louder: twice as much next time, and a
+reason to break the bubble now.
 
 **The bubble belongs to the line and not to its moves.** It is up at the bell and grows back by itself.
 A bubble only a defend could blow made that defend the first cast of every fight, and left the attacks

@@ -173,6 +173,7 @@ struct Combatant {
     int bubbleThickPct = 0;
     int bubbleSooner = 0;
     bool conCovered = false;    // the next break costs one Trust
+    bool conDoubled = false;    // the next handover counts twice, if the bubble lasts that long
     int bubbleDot = 0;
     int bubbleDotTurns = 0;
 

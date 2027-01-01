@@ -1508,6 +1508,7 @@ int g_failures = 0;
     RUN(test_phishing_defends_work_on_the_lie)                \
     RUN(test_a_swarm_grows_by_what_it_last_made) \
     RUN(test_a_con_runs_until_it_is_found_out) \
+    RUN(test_a_held_line_doubles_one_handover) \
     RUN(test_a_broken_bubble_is_the_con_found_out) \
     RUN(test_a_lure_reels_by_trust) \
     RUN(test_a_covered_con_outlives_its_bubble) \

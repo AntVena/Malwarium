@@ -325,8 +325,10 @@ void Combat::payCaster(Combatant& actor, Combatant& target, const MoveDef& mv, i
 }
 
 void Combat::setTheHook(Combatant& actor, const MoveDef& mv) {
+    if (!moveIsLure(mv)) return;
     if (actor.shieldHp > 0) {
-        actor.trust = std::min(kPhishTrustMax, std::max(1, actor.trust) + mv.trustGain);
+        actor.trust = std::min(kPhishTrustMax, actor.trust + 1 + mv.trustGain);
+        actor.conDoubled = actor.conDoubled || mv.doublesCon;
         return;
     }
     // Sent with nothing to hide behind, it goes toward the next disguise.
@@ -497,6 +499,7 @@ void Combat::drainShield(Combatant& c, int by) {
     c.shieldHp -= by;
     if (c.shieldHp > 0) return;
     c.bubbleBackIn = std::max(1, kPhishRegrowTurns - c.bubbleSooner);
+    c.conDoubled = false;
     if (c.trust == 0) return;
     lastFoundOut_ = {/*happened=*/true, c.conCovered, /*onPlayer=*/&c == &player_};
     c.trust = c.conCovered ? c.trust - 1 : 0;
@@ -797,13 +800,13 @@ void Combat::growSwarm(Combatant& actor) {
     if (actor.wormReplicaCount > 0 && actor.swarmRow) spawnFrom(actor, *actor.swarmRow);
 }
 
-// Stunned or not: it is the rival believing, and not a move it makes.
+// Paid at the end of a turn the rival really took, so it has always had its swing at the bubble.
 void Combat::handOver(Combatant& hooked, Combatant& phisher) {
     if (phisher.liveTrust() <= 0 || !hasLinePassive(phisher.linePassives, LinePassive::Lure)) return;
+    const int share = kPhishTrustPowerPctByStage[stageIndex(phisher.stage)];
     if (!statsFloored(hooked))
-        siphonPower(phisher, hooked,
-                    conTakes(phisher, kPhishTrustPowerPctByStage[stageIndex(phisher.stage)]));
-    phisher.trust = std::min(kPhishTrustMax, phisher.trust + 1);
+        siphonPower(phisher, hooked, conTakes(phisher, phisher.conDoubled ? 2 * share : share));
+    phisher.conDoubled = false;
 }
 
 bool Combat::backdoorOpen(const Combatant& trojan) {
@@ -830,11 +833,16 @@ void Combat::resolveTurn(Combatant& actor, Combatant& target, Side side) {
     healAtTurnStart(actor);
     growSwarm(actor);
     growBubble(actor);
-    handOver(actor, target);
     // Before the ransom, so the last brace of the wait counts toward collecting it.
     hardenBrace(actor, target);
-    if (settleRansom(actor, target, side)) return;
-    if (spendStun(actor, side)) return;
+    if (!settleRansom(actor, target, side)) {
+        if (spendStun(actor, side)) return;
+        takeCast(actor, target, side);
+    }
+    handOver(actor, target);
+}
+
+void Combat::takeCast(Combatant& actor, Combatant& target, Side side) {
     const TurnCast cast = pickCast(actor, side);
     if (windUpChannel(actor, cast, side)) return;
     if (backfire(actor, target, cast, side)) return;

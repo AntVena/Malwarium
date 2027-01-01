@@ -196,6 +196,19 @@ void test_fight_shield_shows_the_con() {
     CHECK(pips(0, 0) == std::make_pair(0, 0));
     CHECK(pips(lure, 2, 0) == std::make_pair(0, one));    // overfull: kept, and not being paid
 
+    Bout hot;
+    hot.player.linePassives = lure;
+    hot.player.shieldHp = 40;
+    hot.player.bubbleThickPct = 900;
+    hot.player.trust = 2;
+    hot.player.conDoubled = true;
+    const Framebuffer doubled = hot.draw();
+    int hotPips = 0;
+    for (int x = kCombatGaugeX + kCombatGaugeW; x < kActiveW; ++x)
+        hotPips += doubled.get(x, kCombatLocalPassiveY + kCombatLocalPassiveH / 2) ==
+                   palColor(Pal::HOT);
+    CHECK(hotPips == 2 * one);
+
     // With the bubble down the same three count the turns to the next, in the bubble's own colour.
     const auto wait = [&](int backIn) {
         Bout b;

@@ -42,9 +42,11 @@ constexpr int kStealPowerFloorPct = 20;
 constexpr int kStealPowerGainPct = 110;
 
 // ON THE HOOK. The bubble is the passive's own: up at the bell, and back by itself after it breaks.
-// An attack landed from behind it hooks the rival at Trust 1. At each of the rival's turns it hands
-// over this % of its Power, times the Trust, which then climbs one. The same Trust multiplies what a
-// lure takes. The bubble breaking is the con found out: Trust goes to 0, and what was stolen stays
+// The line's own attacks work the con: the first to land from behind it hooks the rival at Trust 1, and
+// each one after adds one. At the end of every turn the rival takes it hands over this % of its Power,
+// times the Trust. After its swing, so it always has the chance to break the bubble first, and never
+// for a turn it lost to a stun, or a freeze and a con together would have no answer. The same Trust
+// multiplies what a lure takes. The bubble breaking is the con found out: Trust goes to 0, and what was stolen stays
 // stolen.
 constexpr int kPhishTrustMax = 3;
 constexpr int kPhishTrustPowerPctByStage[4] = {0, 2, 3, 4};

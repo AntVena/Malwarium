@@ -25,8 +25,8 @@ inline constexpr CreatureLine kCreatureLines[] = {
      "braces, and unused ones harden."},
     {"phishing", kPhishingCreatures, kPhishingCreatureCount, linePassives(LinePassive::Lure),
      /*raisedAchievement=*/nullptr, /*wearsBorrowedColours=*/false, RestingTrick::Skim, "On the Hook",
-     "A bubble that grows back. Hit from behind it to hook the rival: each turn it hands you Power "
-     "times your Trust, which climbs to 3. Power you win makes you take more."},
+     "A bubble that grows back. Each Phishing attack landed from behind it adds Trust, to 3, and "
+     "every turn the rival takes it hands you Power times that. Power you win makes you take more."},
     // The only line a pet can ARRIVE on mid-raise (the cross-line divert), so it is the
     // only one with an achievement for reaching it.
     {"trojan", kTrojanCreatures, kTrojanCreatureCount,

@@ -452,6 +452,7 @@ SpecRows specRows(const MoveDef& d) {
     if (d.stealPowerPct) s.add("SIPHON PWR", "%d%%", d.stealPowerPct);
     if (d.reels) s.flag("X TRUST");
     if (d.trustGain) s.add("TRUST", "%+d", d.trustGain);
+    if (d.doublesCon) s.flag("NEXT TAKE X2");
     if (d.bubbleMendPct) s.add("MENDS", "%d%%", d.bubbleMendPct);
     if (d.bubbleThickPct) s.add("THICKER", "%+d%%", d.bubbleThickPct);
     if (d.bubbleSooner) {

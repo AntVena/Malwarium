@@ -74,10 +74,13 @@ void drawShieldPool(Framebuffer& fb, const Combatant& c, const PassiveStrip& at,
     if (c.shieldHp > c.maxHealth) drawChurningBar(fb, bar, fill, palColor(Pal::TEAM_BLUE), beat);
     else drawProgressBar(fb, bar, fill, palColor(Pal::TEAM_BLUE));
     if (!hasLinePassive(c.linePassives, LinePassive::Lure)) return;
-    // An overfull bubble keeps the Trust and pays none of it: the waiting colour.
+    // An overfull bubble keeps the Trust and pays none of it: the waiting colour. A doubled one is
+    // hot, for both of them to see.
     if (c.shieldHp > 0)
         drawStepsBeside(fb, at, c.trust, kPhishTrustMax,
-                        c.liveTrust() > 0 ? Pal::ACCENT : Pal::TEAM_BLUE);
+                        c.liveTrust() <= 0 ? Pal::TEAM_BLUE
+                        : c.conDoubled     ? Pal::HOT
+                                           : Pal::ACCENT);
     else drawStepsBeside(fb, at, kPhishRegrowTurns - c.bubbleBackIn, kPhishRegrowTurns,
                          Pal::TEAM_BLUE);
 }

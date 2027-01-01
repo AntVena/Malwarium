@@ -292,6 +292,7 @@ void test_every_move_rider_is_in_its_readout() {
         CHECK(readoutHas(m, "ARMS RANSOM") == (m.armsRansom != 0));
         CHECK(readoutHas(m, "REPLAY") == m.replays);
         CHECK(readoutHas(m, "X TRUST") == m.reels);
+        CHECK(readoutHas(m, "NEXT TAKE X2") == m.doublesCon);
         CHECK(readoutHas(m, "CHANNEL") == (m.channelTurns > 1));
         CHECK(readoutHas(m, "PASSES SHIELDS") == moveIsPureRider(m));
         // What one number is called turns on which side of a fight the move is for.
