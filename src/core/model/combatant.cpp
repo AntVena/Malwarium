@@ -9,6 +9,12 @@
 
 namespace mal {
 
+int Combatant::heldCount() const {
+    int n = 0;
+    for (size_t i = 0; i < moves.size(); ++i) n += holds(static_cast<int>(i)) ? 1 : 0;
+    return n;
+}
+
 void Combatant::restoreFromBackup() {
     if (!itemShield) return;
     itemShield = false;

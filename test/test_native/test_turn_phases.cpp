@@ -189,11 +189,11 @@ void test_a_ransom_holds_a_trick() {
         CHECK(c.enemy().ransomPool > 0);
         return c;
     };
-    CHECK(fight({&honest, &honest}).player().heldMoveIdx == -1);
-    CHECK(fight({&rot}).player().heldMoveIdx == -1);
+    CHECK(fight({&honest, &honest}).player().heldMoves == 0);
+    CHECK(fight({&rot}).player().heldMoves == 0);
 
     Combat c = fight({&honest, &rot, &honest});
-    CHECK(c.player().heldMoveIdx == 1 && c.lastProvoked().held == &rot);
+    CHECK(c.player().heldMoves == 2u && c.lastProvoked().held[0] == &rot);
     c.openPicker();
     const ExploitPicker& picker = c.picker();
     for (int i = 0; i < 3; ++i) CHECK(picker.legible(i) == (i != 1));
@@ -202,7 +202,7 @@ void test_a_ransom_holds_a_trick() {
         c.step();
         if (c.enemy().ransomPool > 0 && c.lastByPlayer()) CHECK(c.player().lastMoveIdx != 1);
     }
-    CHECK(c.player().heldMoveIdx == -1);                  // paid, and handed back
+    CHECK(c.player().heldMoves == 0);                  // paid, and handed back
 
     // With one move left it is cast twice running.
     c = fight({&rot, &honest});
@@ -953,6 +953,122 @@ void test_a_cast_can_work_the_ransom() {
     CHECK(c.player().ransomPool == 10 && c.player().ransomTurnsLeft == kRansomHoldTurns + 1);
     // Off the line it is nothing.
     CHECK(!swing(longer).player().ransomStretched);
+}
+
+// What a line's mods give it on top of their number. Each adds to what the line already has.
+void test_a_line_mod_adds_to_its_line() {
+    static const MoveDef lure = attack(10).reelsIn(), hook = attack(10).gainsTrust(1);
+    const auto phisher = [](Combatant& a) {
+        a.linePassives = linePassives(LinePassive::Lure);
+        a.bubbleThickPct = 900;
+    };
+    const Setup whale = [](Combatant& a, Combatant&) {
+        a.linePassives = linePassives(LinePassive::Lure);
+        a.bubbleThickPct = 900;
+        a.mods.arm(ModEffect::FirstHookTrust, 1);
+    };
+    CHECK(swing(lure, whale).player().trust == 2);          // one, and one more
+    CHECK(swing(hook, whale).player().trust == 3);          // on top of the move's own
+
+    // A bubble that grows back: on top of what the con kept, and never the first of the fight.
+    const auto regrown = [&](int trust, int backIn) {
+        Combatant a = fighter(kIdle, 50), t = fighter(kIdle, 50);
+        phisher(a);
+        a.trust = trust;
+        a.shieldHp = 0;
+        a.mods.arm(ModEffect::RegrownTrust, 1);
+        Combat c;
+        a.bubbleBackIn = backIn;
+        c.begin(a, t, {Combat::Stakes::Safe, 1});
+        return c.player();
+    };
+    CHECK(regrown(0, 0).trust == 0 && regrown(0, 0).shieldHp > 0);
+    CHECK(regrown(0, 1).trust == 1 && regrown(2, 1).trust == 3);
+    CHECK(regrown(3, 1).trust == kPhishTrustMax);
+
+    // The rod counts on what is handed over, as well as on a lure.
+    const auto handed = [&](int rod) {
+        Combatant a = fighter(kIdle, 50), t = fighter(kIdle, 100);
+        phisher(a);
+        a.trust = 2;
+        a.stage = Stage::Daemon;
+        if (rod) a.mods.arm(ModEffect::StealAmplifyPct, rod);
+        Combat c;
+        c.begin(a, t, {Combat::Stakes::Safe, 1, Combat::Opener::Enemy});
+        c.step();
+        return 100 - c.enemy().powerMultPct;
+    };
+    CHECK(handed(0) > 0 && handed(100) == 2 * handed(0));
+
+    const MoveDef strip = attack(10).strips(10);
+    CHECK(swing(strip, [](Combatant& a, Combatant&) {
+        a.mods.arm(ModEffect::DeeperStrips, 5);
+    }).enemy().defense == swing(strip).enemy().defense - 5);
+
+    // Thorns on a hit a copy took, for a worm with the mod for it.
+    const auto pricked = [](bool copies) {
+        static const MoveDef hit = attack(10);
+        Combatant a = fighter(hit, 1000), t = fighter(kIdle, 1);
+        t.linePassives = linePassives(LinePassive::Replication);
+        for (; t.wormReplicaCount < kWormReplicaSlots; ++t.wormReplicaCount)
+            t.wormReplicas[t.wormReplicaCount] = {false, 99, 99, 0};
+        t.mods.arm(ModEffect::Thorns, 7);
+        if (copies) t.mods.arm(ModEffect::CopyThorns, 1);
+        int cost = -1;
+        for (uint32_t seed = 1; seed < 40 && cost < 0; ++seed) {
+            Combat c;
+            c.begin(a, t, {Combat::Stakes::Safe, seed});
+            c.step();
+            if (c.lastSwarmed()) cost = c.player().maxHealth - c.player().health;
+        }
+        return cost;
+    };
+    CHECK(pricked(false) == 0 && pricked(true) == 7);
+}
+
+// What a line's mods put down before anybody has moved, and only for that line.
+void test_a_line_mod_sets_out_at_the_bell() {
+    const ContentRegistry r = ContentRegistry::embedded();
+    const auto opening = [&](const char* line, const char* mod) {
+        Combatant p = mkCombatant(r, "P", 300, 10, {"quick_jab"});
+        p.setLine(r, line);
+        fitCopiedMod(p, *r.mod(mod));
+        Combat c;
+        c.begin(p, mkCombatant(r, "E", 300, 10, {"checksum_guard"}), {Combat::Stakes::Safe, 1});
+        return c.player();
+    };
+    CHECK(opening("trojan", "autorun_stub").trojanTrapCount == 1);
+    CHECK(opening("worm", "autorun_stub").trojanTrapCount == 0);
+    const Combatant worm = opening("worm", "mass_mailer");
+    CHECK(worm.wormReplicaCount == 1 && !worm.wormReplicas[0].defender && worm.swarmRow);
+    CHECK(worm.wormReplicas[0].attack == wormAttackerDamage(worm, 8, 60));
+    CHECK(opening("trojan", "mass_mailer").wormReplicaCount == 0);
+}
+
+// Ransom Locker: a second trick goes with the first, and there is always a move left to make.
+void test_a_ransom_can_lock_two_tricks() {
+    static const MoveDef honest = attack(10), rot = attack(10).rots(1, 1), sap = attack(10).strips(1);
+    const auto locked = [](std::vector<const MoveDef*> kit, int more) {
+        Combatant holder = fighter(kIdle, 100), rival = fighter(honest, 100);
+        holder.linePassives = linePassives(LinePassive::RansomNote);
+        holder.stage = Stage::BootSector;
+        holder.ransomArmed = true;
+        if (more) holder.mods.arm(ModEffect::MoreLockedTricks, more);
+        rival.chainFollow.assign(kit.size(), nullptr);
+        rival.moves = std::move(kit);
+        Combat c;
+        c.begin(rival, holder, {Combat::Stakes::Safe, 5});
+        c.step();
+        CHECK(c.lastProvoked().happened && !c.lastProvoked().held[1] == (c.player().heldCount() < 2));
+        return c;
+    };
+    CHECK(locked({&honest, &rot, &sap}, 0).player().heldCount() == 1);
+    CHECK(locked({&honest, &rot, &sap}, 1).player().heldMoves == 6u);
+    CHECK(locked({&honest, &rot, &honest}, 1).player().heldCount() == 1);
+    CHECK(locked({&rot, &sap}, 1).player().heldCount() == 1);
+    Combat c = locked({&honest, &rot, &sap}, 1);
+    while (c.enemy().ransomPool > 0) c.step();
+    CHECK(c.player().heldCount() == 0);
 }
 
 // What the line's moves do with the copies already standing.

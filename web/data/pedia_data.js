@@ -5317,8 +5317,8 @@ window.PEDIA_DATA = {
       "rarity": "UNCOMMON",
       "tier": 1,
       "equipLevel": 11,
-      "effect": "25% chance (38% Trojan) to raise attack power 35% for the fight.",
-      "stats": "CHANCE 25% / POWER +35% / ON LINE +13",
+      "effect": "25% chance (38% Trojan) to raise attack power 35% for the fight. A Trojan starts with a trap set.",
+      "stats": "CHANCE 25% / POWER +35% / ON LINE +13 / TRAPS SET +1",
       "zones": [
         "CITRUS CIRCUIT"
       ],
@@ -5331,8 +5331,8 @@ window.PEDIA_DATA = {
       "rarity": "UNCOMMON",
       "tier": 1,
       "equipLevel": 11,
-      "effect": "Everyone who opens it gets a copy back: chips any attacker that hits you for 1 (4 for Worm).",
-      "stats": "THORNS 1 / ON LINE +3",
+      "effect": "Chips any attacker that hits you for 1 (4 for Worm, and for hitting its copies too).",
+      "stats": "THORNS 1 / ON LINE +3 / COPY THORNS",
       "zones": [
         "CITRUS CIRCUIT"
       ],
@@ -5443,8 +5443,8 @@ window.PEDIA_DATA = {
       "rarity": "UNCOMMON",
       "tier": 2,
       "equipLevel": 18,
-      "effect": "Raises attack power by 14% (26% for Trojan).",
-      "stats": "POWER +14% / ON LINE +12",
+      "effect": "Raises attack power by 14% (26% for Trojan, whose strips take 5 more DEF).",
+      "stats": "POWER +14% / ON LINE +12 / STRIPS DEF +5",
       "zones": [
         "THE PIRATE BAYOU"
       ],
@@ -5457,8 +5457,8 @@ window.PEDIA_DATA = {
       "rarity": "RARE",
       "tier": 2,
       "equipLevel": 19,
-      "effect": "Chips any attacker that hits you for 2 (5 for Worm).",
-      "stats": "THORNS 2 / ON LINE +3",
+      "effect": "Chips any attacker that hits you for 2 (5 for Worm, and for hitting its copies too).",
+      "stats": "THORNS 2 / ON LINE +3 / COPY THORNS",
       "zones": [
         "THE PIRATE BAYOU"
       ],
@@ -5641,8 +5641,8 @@ window.PEDIA_DATA = {
       "rarity": "UNCOMMON",
       "tier": 3,
       "equipLevel": 29,
-      "effect": "Room enough for the whole ledger: raises max Health by 44 (72 for Ransomware).",
-      "stats": "MAX HP +44 / ON LINE +28",
+      "effect": "Raises max Health by 44 (72 for Ransomware, whose ransom locks 1 more trick move).",
+      "stats": "MAX HP +44 / ON LINE +28 / LOCKS +1",
       "zones": [
         "NET-SEA CROSSING"
       ],
@@ -5669,8 +5669,8 @@ window.PEDIA_DATA = {
       "rarity": "UNCOMMON",
       "tier": 3,
       "equipLevel": 30,
-      "effect": "Every copy goes out at once: attack power rises 8% per equipped Attack move (14% for Worm).",
-      "stats": "POWER/ATK +8% / ON LINE +6",
+      "effect": "Attack power rises 8% per equipped Attack move (14% for Worm, which starts with 1 copy on the rival).",
+      "stats": "POWER/ATK +8% / ON LINE +6 / COPIES OUT +1",
       "zones": [
         "NET-SEA CROSSING"
       ],
@@ -5935,8 +5935,8 @@ window.PEDIA_DATA = {
       "rarity": "RARE",
       "tier": 4,
       "equipLevel": 44,
-      "effect": "Rigged for the big one: attack power rises 12% per equipped Attack move (19% for Phishing).",
-      "stats": "POWER/ATK +12% / ON LINE +7",
+      "effect": "Attack power rises 12% per equipped Attack move (19% for Phishing, whose first hook adds 1 more Trust).",
+      "stats": "POWER/ATK +12% / ON LINE +7 / 1ST HOOK TRUST +1",
       "zones": [
         "NAPSTORRENT MOORS"
       ],
@@ -6171,7 +6171,7 @@ window.PEDIA_DATA = {
       "rarity": "EPIC",
       "tier": 5,
       "equipLevel": 56,
-      "effect": "On a hooked rival, your lures take 75% more.",
+      "effect": "A hooked rival loses 75% more, to your lures and each time it hands over Power.",
       "stats": "REEL +75%",
       "zones": [
         "DEEPWEB DIVE",
@@ -6306,8 +6306,8 @@ window.PEDIA_DATA = {
       "rarity": "EPIC",
       "tier": 6,
       "equipLevel": 65,
-      "effect": "It answers in somebody else's name: attack power +26% (44% for Phishing).",
-      "stats": "POWER +26% / ON LINE +18",
+      "effect": "Attack power +26% (44% for Phishing, whose bubble grows back with 1 more Trust).",
+      "stats": "POWER +26% / ON LINE +18 / REGROWN TRUST +1",
       "zones": [
         "THE SILK LODE",
         "DARKWEB CRAWL"

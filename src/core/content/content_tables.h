@@ -19,6 +19,7 @@ extern const ModDef          kMods[];          extern const int kModsCount;
 // NUMBER and not on how many mods exist. Raise it in twos (a whole byte) with a save-version note:
 // the array is length-prefixed, so a longer or shorter one loads.
 inline constexpr int kModWireCap = 128;
+extern const MoveDef         kOpeningTrap, kOpeningCopy;   // what a mod sets down at the bell
 extern const MoveDef         kMoves[];         extern const int kMovesCount;
 // Chained-move FOLLOW-UP steps (MoveDef::chainNextId), reached only by casting the move that names
 // one. Out of kMoves so they are never equipped, granted, dropped or rolled into an arena kit.

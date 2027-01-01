@@ -43,6 +43,13 @@ constexpr ModRule kModRules[] = {
     // Two magnitudes, standing and while a ransom is held, and Sum only adds the first.
     {ModEffect::ExtortionLedger,       ModCombine::HighestMag,  0,   false},
     {ModEffect::ReplicaWorthPct,      ModCombine::Sum,         0,   false},
+    {ModEffect::OpeningTraps,         ModCombine::HighestMag,  0,   false},
+    {ModEffect::DeeperStrips,         ModCombine::HighestMag,  0,   false},
+    {ModEffect::CopyThorns,           ModCombine::HighestMag,  0,   false},
+    {ModEffect::OpeningCopies,        ModCombine::HighestMag,  0,   false},
+    {ModEffect::MoreLockedTricks,     ModCombine::HighestMag,  kLockedTricksMax - 1, false},
+    {ModEffect::FirstHookTrust,       ModCombine::HighestMag,  0,   true},
+    {ModEffect::RegrownTrust,         ModCombine::HighestMag,  0,   false},
 };
 
 }  // namespace

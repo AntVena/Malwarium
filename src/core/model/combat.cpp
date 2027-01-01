@@ -10,6 +10,7 @@
 #include "tunables.h"
 #include "core/model/lcg.h"
 #include "core/model/polymorph.h"
+#include "core/content/content_tables.h"
 #include "core/model/worm_replicas.h"
 
 namespace mal {
@@ -83,6 +84,7 @@ void Combat::settleOpening() {
     }
     // Ransom Note: open from the bell. A window the caller opened is never rolled away.
     for (Combatant* c : both) c->ransomArmed = c->ransomArmed || ransomArmRolls(*c);
+    for (Combatant* c : both) setOut(*c);
     // Ring-0 Shim (mod). Here, so a copied one counts too.
     for (Combatant* c : both) c->backdoorMarks = c->mods.mag(ModEffect::BackdoorFoothold);
     // Speed T2 needs both fighters. Before the baselines, so it never reads as movement during the
@@ -94,6 +96,12 @@ void Combat::settleOpening() {
         c->baseSpeed = c->speed;
         c->baseDefense = c->defense;
     }
+}
+
+// What a line's mods put down before the first turn. After every change to Power, which a copy banks.
+void Combat::setOut(Combatant& c) {
+    for (int i = c.mods.mag(ModEffect::OpeningTraps); i > 0; --i) layTrojanTrap(c, kOpeningTrap);
+    for (int i = c.mods.mag(ModEffect::OpeningCopies); i > 0; --i) spawnFrom(c, kOpeningCopy);
 }
 
 // The common moves this pet has to try, the same ones in every slot of a kind.
@@ -123,7 +131,7 @@ void Combat::setLast(const char* name, int dmg, Side side, TurnKind kind) {
 int Combat::pickSlot(const Combatant& self, SlotPool pool) {
     const int n = static_cast<int>(self.moves.size());
     auto eligible = [&](int i) {
-        if (i == self.heldMoveIdx) return false;
+        if (self.holds(i)) return false;
         if (pool == SlotPool::AnyButLast && i == self.lastMoveIdx) return false;
         if (pool == SlotPool::AnyTrick) return moveIsTrick(*self.moves[i]);
         return pool != SlotPool::AnyAttack || self.moves[i]->kind == MoveDef::Kind::Attack;
@@ -328,14 +336,16 @@ void Combat::payCaster(Combatant& actor, Combatant& target, const MoveDef& mv, i
 void Combat::setTheHook(Combatant& actor, const MoveDef& mv) {
     if (!moveIsLure(mv)) return;
     if (actor.shieldHp > 0) {
-        actor.trust = std::min(kPhishTrustMax, actor.trust + 1 + mv.trustGain);
+        const int first = actor.mods.spend(ModEffect::FirstHookTrust)
+                              ? actor.mods.mag(ModEffect::FirstHookTrust) : 0;
+        actor.trust = std::min(kPhishTrustMax, actor.trust + 1 + mv.trustGain + first);
         actor.conDoubled = actor.conDoubled || mv.doublesCon;
         return;
     }
     // Sent with nothing to hide behind, it goes toward the next disguise.
     if (mv.trustGain <= 0 || actor.bubbleBackIn <= 0) return;
     actor.bubbleBackIn -= mv.trustGain;
-    if (actor.bubbleBackIn <= 0) actor.shieldHp = actor.wholeBubble();
+    if (actor.bubbleBackIn <= 0) regrowBubble(actor);
 }
 
 // What the swing is worth before the far side has any say, so nothing here reads the target.
@@ -386,6 +396,7 @@ bool Combat::replicaAte(Combatant& actor, Combatant& target, const MoveDef& mv, 
         actor.health -= bite;
         lastBacklash_ = {Backlash::From::Swarm, bite};
     }
+    if (target.mods.mag(ModEffect::CopyThorns) > 0) prick(actor, target);
     buryReplicas(target, side == Side::Enemy);
     setLast(mv.displayName, dmg - left, side, TurnKind::SwarmedStrike);
     return true;
@@ -508,10 +519,15 @@ void Combat::drainShield(Combatant& c, int by) {
 }
 
 // Counted at the pet's own turns, stunned or not.
+void Combat::regrowBubble(Combatant& c) {
+    c.shieldHp = c.wholeBubble();
+    c.trust = std::min(kPhishTrustMax, c.trust + c.mods.mag(ModEffect::RegrownTrust));
+}
+
 void Combat::growBubble(Combatant& c) {
     if (!hasLinePassive(c.linePassives, LinePassive::Lure) || c.shieldHp > 0) return;
-    if (c.bubbleBackIn > 0 && --c.bubbleBackIn > 0) return;
-    c.shieldHp = c.wholeBubble();
+    if (c.bubbleBackIn <= 0) c.shieldHp = c.wholeBubble();   // its first
+    else if (--c.bubbleBackIn == 0) regrowBubble(c);
 }
 
 void Combat::workOnBubble(Combatant& actor, Combatant& target, const MoveDef& mv) {
@@ -656,7 +672,10 @@ void Combat::layTrojanTrap(Combatant& actor, const MoveDef& mv) {
 // ate, and it is paid for each.
 void Combat::applyRetaliation(Combatant& actor, Combatant& target, int dmg, int wallAbsorbed) {
     actor.health -= wallAbsorbed * target.backscatterPct / 100;   // Defence T3
-    if (dmg <= 0) return;
+    if (dmg > 0) prick(actor, target);
+}
+
+void Combat::prick(Combatant& actor, const Combatant& target) {
     actor.health -= std::max(0, target.mods.mag(ModEffect::Thorns));   // Honeytoken
     // Tripwire: the same, while critically low, on top of any Honeytoken.
     if (healthPct(target) <= target.mods.mag2(ModEffect::ConditionalThorns))
@@ -677,7 +696,8 @@ void Combat::stripArmour(Combatant& actor, Combatant& target, const MoveDef& mv)
 
 void Combat::bareArmour(const Combatant& by, Combatant& target, const MoveDef& mv) {
     if (mv.stripDefense <= 0 || statsFloored(target)) return;
-    const int depth = mv.stripDefense + mv.stripPerMark * by.backdoorMarks;
+    const int depth = mv.stripDefense + mv.stripPerMark * by.backdoorMarks +
+                      by.mods.mag(ModEffect::DeeperStrips);
     target.defense -= std::max(1, depth * by.livePower() / 100);
 }
 
@@ -720,7 +740,7 @@ bool Combat::holdForRansom(Combatant& actor, Combatant& target, int dmg) {
     if (dmg <= 0 || !target.ransomArmed) return false;
     if (target.ransomPool == 0) {
         lastProvoked_ = {/*happened=*/true, /*onPlayer=*/&target == &player_};
-        holdATrick(actor);
+        for (int i = 0; i <= target.mods.mag(ModEffect::MoreLockedTricks); ++i) holdATrick(actor);
     }
     target.ransomPool += dmg;
     if (target.ransomTurnsLeft == 0) {
@@ -734,11 +754,12 @@ bool Combat::holdForRansom(Combatant& actor, Combatant& target, int dmg) {
 
 // A wind-up or a follow-up already under way still lands: only a new pick is refused.
 void Combat::holdATrick(Combatant& owner) {
-    if (owner.moves.size() <= 1) return;
+    const int held = owner.heldCount();
+    if (held >= kLockedTricksMax || held + 1 >= static_cast<int>(owner.moves.size())) return;
     const int idx = pickSlot(owner, SlotPool::AnyTrick);
     if (idx < 0) return;
-    owner.heldMoveIdx = idx;
-    lastProvoked_.held = owner.moves[idx];
+    owner.heldMoves |= 1u << idx;
+    lastProvoked_.held[held] = owner.moves[idx];
 }
 
 // One side's payment, through what it is WEARING. Not its brace, which answers a swing. Returns
@@ -758,7 +779,7 @@ int Combat::collectRansom(Combatant& actor, Combatant& target, int pct) {
     actor.ransomPool = 0;
     actor.ransomTurnsLeft = 0;
     actor.ransomStretched = false;
-    target.heldMoveIdx = -1;
+    target.heldMoves = 0;
     const int turnedAway = std::max(0, due - defendedDamage(due, actor.liveDefense()));
     const int paid = soakShieldPool(target, throughArmour(target, due + turnedAway));
     target.health -= paid;
@@ -836,8 +857,10 @@ void Combat::growSwarm(Combatant& actor) {
 void Combat::handOver(Combatant& hooked, Combatant& phisher) {
     if (phisher.liveTrust() <= 0 || !hasLinePassive(phisher.linePassives, LinePassive::Lure)) return;
     const int share = kPhishTrustPowerPctByStage[stageIndex(phisher.stage)];
+    const int amplified = 100 + phisher.mods.mag(ModEffect::StealAmplifyPct);
     if (!statsFloored(hooked))
-        siphonPower(phisher, hooked, conTakes(phisher, phisher.conDoubled ? 2 * share : share));
+        siphonPower(phisher, hooked,
+                    conTakes(phisher, phisher.conDoubled ? 2 * share : share) * amplified / 100);
     phisher.conDoubled = false;
 }
 
@@ -1195,7 +1218,7 @@ std::vector<ExploitPicker::Row> Combat::pickerRows() const {
     const auto add = [&](ExploitBand band, size_t i, const char* label) {
         rows.push_back({band, static_cast<int>(i), label,
                         /*held=*/band == ExploitBand::Move &&
-                            static_cast<int>(i) == player_.heldMoveIdx});
+                            player_.holds(static_cast<int>(i))});
     };
     for (size_t i = 0; i < player_.moves.size(); ++i)
         add(ExploitBand::Move, i, player_.moves[i] ? player_.moves[i]->displayName : "");

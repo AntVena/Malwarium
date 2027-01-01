@@ -100,7 +100,9 @@ None outstanding.
   and both have rules the table's own header states: `equipLevel` against a dense ladder (a tier
   picks the area, not the level), and a LINE mod's shape following its effect. Soft
   `line`/`affinityBonus` on a generic kind, hard `requiresLine` only on a line-passive amplifier
-  that would be inert off-line. See `content_mods.cpp`'s header before adding a row;
+  that would be inert off-line. A soft row may also carry a `lineEffect`, a small piece of the line's
+  own play on top of its bonus, and always an addition: a flat value would undo a move that gives
+  the same thing. See `content_mods.cpp`'s header before adding a row;
   `test_mod_equip_ladder_is_ordered_and_dense` is what fails if the ladder grows a hole.
 - New balance number → ask "does more than one entity read this?" No → on the row. Yes →
   `tunables.h`.

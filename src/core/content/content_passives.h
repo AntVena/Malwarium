@@ -20,6 +20,8 @@ namespace mal {
 constexpr int kRansomArmPctByStage[4] = {0, 35, 45, 50};
 constexpr int kRansomHoldTurns = 3;   // one more if stretched (workTheNote); also sizes the combat screen's blip row
 
+constexpr int kLockedTricksMax = 2;   // how many tricks one ransom can hold, mods and all
+
 // WORKED UP: while a pool is held, each brace turns this % of it into Power and each landed attack
 // turns this % into DEF rating. Read off it, never spent. The Power is toughness too: a Cipher brace
 // is measured by it (bracedBy, combat.cpp). The DEF is faint at Process, because the first area's apex

@@ -19,6 +19,14 @@ namespace mal {
 //
 // After the text: spent when it triggers, rarity (how often it drops, not how good it is), tier,
 // level to wear it, effect, its two magnitudes, the line it favours and by how much more.
+//
+// A line's row may also carry a `lineEffect`, which is how a plain mod comes to feel like its line's.
+// It comes on top of the bigger number, and always as a plus.
+const MoveDef kOpeningTrap =
+    braceMove("autorun_stub", "Autorun Stub", 0, Stage::Process, "").forLine("trojan").armsTrap(10);
+const MoveDef kOpeningCopy =
+    attackMove("mailing_list", "Mailing List", 8, Stage::Process, "").forLine("worm").spawnsAttacker(60);
+
 const ModDef kMods[] = {
     // --- CITRUS CIRCUIT (tier 1)
     {/*wire=*/2, "packet_sniffer", "Packet Sniffer", "+BITS",
@@ -60,13 +68,15 @@ const ModDef kMods[] = {
      "First hit taken each fight is cut an extra {mag}%.",
      false, ItemDef::Rarity::Rare, 1, 10, ModEffect::FirstHitCutPct, 50},
     {/*wire=*/68, "autorun_stub", "Autorun Stub", "GAMBLE",
-     "{mag}% chance ({magBonus}% Trojan) to raise attack power {mag2}% for the fight.",
+     "{mag}% chance ({magBonus}% Trojan) to raise attack power {mag2}% for the fight. "
+     "A Trojan starts with a trap set.",
      false, ItemDef::Rarity::Uncommon, 1, 11, ModEffect::GambleBattlePowerPct, 25, 35,
-     "trojan", 13},
+     "trojan", 13, nullptr, ModEffect::OpeningTraps, 1},
     {/*wire=*/69, "chain_letter", "Chain Letter", "THORNS",
-     "Everyone who opens it gets a copy back: chips any attacker that hits you for {mag} "
-     "({magBonus} for Worm).",
-     false, ItemDef::Rarity::Uncommon, 1, 11, ModEffect::Thorns, 1, 0, "worm", 3},
+     "Chips any attacker that hits you for {mag} ({magBonus} for Worm, and for hitting its copies "
+     "too).",
+     false, ItemDef::Rarity::Uncommon, 1, 11, ModEffect::Thorns, 1, 0, "worm", 3, nullptr,
+     ModEffect::CopyThorns, 1},
 
     // --- THE PIRATE BAYOU (tier 2)
     {/*wire=*/5, "solid_state_cache", "Solid-State Cache", "+HP",
@@ -91,11 +101,14 @@ const ModDef kMods[] = {
      "DEF rises {mag} per equipped Defend move.",
      false, ItemDef::Rarity::Uncommon, 2, 17, ModEffect::DefendCountDefense, 7},
     {/*wire=*/39, "dropper_payload", "Dropper Payload", "+POW",
-     "Raises attack power by {mag}% ({magBonus}% for Trojan).",
-     false, ItemDef::Rarity::Uncommon, 2, 18, ModEffect::PowerPct, 14, 0, "trojan", 12},
+     "Raises attack power by {mag}% ({magBonus}% for Trojan, whose strips take {lineMag} more DEF).",
+     false, ItemDef::Rarity::Uncommon, 2, 18, ModEffect::PowerPct, 14, 0, "trojan", 12, nullptr,
+     ModEffect::DeeperStrips, 5},
     {/*wire=*/40, "fork_spur", "Fork Spur", "THORNS",
-     "Chips any attacker that hits you for {mag} ({magBonus} for Worm).",
-     false, ItemDef::Rarity::Rare, 2, 19, ModEffect::Thorns, 2, 0, "worm", 3},
+     "Chips any attacker that hits you for {mag} ({magBonus} for Worm, and for hitting its copies "
+     "too).",
+     false, ItemDef::Rarity::Rare, 2, 19, ModEffect::Thorns, 2, 0, "worm", 3, nullptr,
+     ModEffect::CopyThorns, 1},
     {/*wire=*/22, "cold_storage", "Cold Storage", "+HP/-SPD",
      "Raises max Health by {mag}; costs {mag2} initiative.",
      false, ItemDef::Rarity::Uncommon, 2, 20, ModEffect::MaxHealth, 30, 2},
@@ -139,16 +152,18 @@ const ModDef kMods[] = {
      "Below {mag2}% Health, reflects {mag} damage to any attacker.",
      false, ItemDef::Rarity::Rare, 3, 29, ModEffect::ConditionalThorns, 12, 42},
     {/*wire=*/72, "ransom_locker", "Ransom Locker", "+HP",
-     "Room enough for the whole ledger: raises max Health by {mag} ({magBonus} for "
-     "Ransomware).",
-     false, ItemDef::Rarity::Uncommon, 3, 29, ModEffect::MaxHealth, 44, 0, "ransomware", 28},
+     "Raises max Health by {mag} ({magBonus} for Ransomware, whose ransom locks {lineMag} more "
+     "trick move).",
+     false, ItemDef::Rarity::Uncommon, 3, 29, ModEffect::MaxHealth, 44, 0, "ransomware", 28, nullptr,
+     ModEffect::MoreLockedTricks, 1},
     {/*wire=*/42, "barnacle_plating", "Barnacle Plating", "THORNS",
      "Chips any attacker that hits you for {mag}.",
      false, ItemDef::Rarity::Rare, 3, 30, ModEffect::Thorns, 3},
     {/*wire=*/74, "mass_mailer", "Mailing List", "+POW/ATK",
-     "Every copy goes out at once: attack power rises {mag}% per equipped Attack move "
-     "({magBonus}% for Worm).",
-     false, ItemDef::Rarity::Uncommon, 3, 30, ModEffect::AttackCountPowerPct, 8, 0, "worm", 6},
+     "Attack power rises {mag}% per equipped Attack move ({magBonus}% for Worm, which starts with "
+     "{lineMag} copy on the rival).",
+     false, ItemDef::Rarity::Uncommon, 3, 30, ModEffect::AttackCountPowerPct, 8, 0, "worm", 6, nullptr,
+     ModEffect::OpeningCopies, 1},
     {/*wire=*/43, "harpoon_mount", "Harpoon Mount", "+POW",
      "Raises attack power by {mag}%.",
      false, ItemDef::Rarity::Uncommon, 3, 31, ModEffect::PowerPct, 18},
@@ -209,9 +224,10 @@ const ModDef kMods[] = {
      "Something else answers first: cuts the fight's first hit an extra {mag}%.",
      false, ItemDef::Rarity::Rare, 4, 44, ModEffect::FirstHitCutPct, 70},
     {/*wire=*/76, "whale_hook", "Whale Hook", "+POW/ATK",
-     "Rigged for the big one: attack power rises {mag}% per equipped Attack move "
-     "({magBonus}% for Phishing).",
-     false, ItemDef::Rarity::Rare, 4, 44, ModEffect::AttackCountPowerPct, 12, 0, "phishing", 7},
+     "Attack power rises {mag}% per equipped Attack move ({magBonus}% for Phishing, whose first "
+     "hook adds {lineMag} more Trust).",
+     false, ItemDef::Rarity::Rare, 4, 44, ModEffect::AttackCountPowerPct, 12, 0, "phishing", 7, nullptr,
+     ModEffect::FirstHookTrust, 1},
     {/*wire=*/28, "prowlware", "Prowlware", "1ST HIT",
      "Your first damaging hit multiplies by its move's power rank in your kit; weakest is "
      "1x.",
@@ -269,7 +285,7 @@ const ModDef kMods[] = {
      "Every way in is slow and sticky: chips any attacker that hits you for {mag}.",
      false, ItemDef::Rarity::Rare, 5, 55, ModEffect::Thorns, 7},
     {/*wire=*/31, "phishing_rod", "Phishing Rod", "SIPHON+",
-     "On a hooked rival, your lures take {mag}% more.",
+     "A hooked rival loses {mag}% more, to your lures and each time it hands over Power.",
      false, ItemDef::Rarity::Epic, 5, 56, ModEffect::StealAmplifyPct, 75, 0,
      nullptr, 0, /*requiresLine=*/"phishing"},
     {/*wire=*/65, "dma_breach", "DMA Breach", "PIERCE",
@@ -303,8 +319,10 @@ const ModDef kMods[] = {
      "Nothing negotiates with a wall: raises DEF by {mag} ({magBonus} for Ransomware).",
      false, ItemDef::Rarity::Epic, 6, 63, ModEffect::Defense, 61, 0, "ransomware", 56},
     {/*wire=*/82, "spoof_relay", "Spoof Relay", "+POW",
-     "It answers in somebody else's name: attack power +{mag}% ({magBonus}% for Phishing).",
-     false, ItemDef::Rarity::Epic, 6, 65, ModEffect::PowerPct, 26, 0, "phishing", 18},
+     "Attack power +{mag}% ({magBonus}% for Phishing, whose bubble grows back with {lineMag} more "
+     "Trust).",
+     false, ItemDef::Rarity::Epic, 6, 65, ModEffect::PowerPct, 26, 0, "phishing", 18, nullptr,
+     ModEffect::RegrownTrust, 1},
     {/*wire=*/83, "fork_farm", "Fork Farm", "+HP",
      "Room for one more of everything: +{mag} max Health ({magBonus} for Worm).",
      false, ItemDef::Rarity::Epic, 6, 67, ModEffect::MaxHealth, 60, 0, "worm", 30},

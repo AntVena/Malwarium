@@ -274,7 +274,7 @@ void test_fight_a_held_move_says_so() {
         holder.ransomArmed = true;
         owner = mkCombatant(content(), "OWNER", 400, 20, {"quick_jab", "data_rot"});
         Combat c = b.fight();
-        CHECK(stepUntil(c, [](const Combat& f) { return f.lastProvoked().held != nullptr; }));
+        CHECK(stepUntil(c, [](const Combat& f) { return f.lastProvoked().held[0] != nullptr; }));
         b.v.hitBeat = 1;
         CHECK(finds(b.draw(c), "LOCKED Data Rot", palColor(Pal::CALM)));
         if (mine) {

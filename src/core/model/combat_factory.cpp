@@ -92,18 +92,17 @@ void raisePower(Combatant& c, int pct) { c.powerMultPct = c.powerMultPct * (100 
 
 // One equipped mod. What it changes outright lands on the base stats here, and what stays live for
 // the fight goes into c.mods, folded in by its own ModRule (mod_state.cpp).
-void installMod(Combatant& c, const ModDef& m) {
-    const int mag = modMagnitudeFor(m, c.line);
-    switch (m.effectKind) {
+void installEffect(Combatant& c, ModEffect kind, int mag, int mag2) {
+    switch (kind) {
         case ModEffect::PowerPct: raisePower(c, mag); break;
         case ModEffect::Defense:  c.defense += mag; break;
         case ModEffect::MaxHealth:
             c.maxHealth += mag;
-            c.speed -= m.magnitude2;   // Cold Storage: a bulk buffer costs a little boot speed
+            c.speed -= mag2;   // Cold Storage: a bulk buffer costs a little boot speed
             break;
         case ModEffect::Speed:
             c.speed += mag;
-            raisePower(c, -m.magnitude2);   // Overclock: a small attack-power COST
+            raisePower(c, -mag2);   // Overclock: a small attack-power COST
             break;
         case ModEffect::AttackCountPowerPct:   // Botnet Swarm: +mag% power PER Attack move
             raisePower(c, mag * movesOfKind(c, MoveDef::Kind::Attack));
@@ -114,7 +113,7 @@ void installMod(Combatant& c, const ModDef& m) {
         case ModEffect::ExtortionLedger:
             // The standing half. The other comes and goes with the ransom.
             c.defense += mag;
-            c.mods.apply(m.effectKind, mag, m.magnitude2);
+            c.mods.apply(kind, mag, mag2);
             break;
         case ModEffect::RaidMirror:
         case ModEffect::Thorns:
@@ -136,7 +135,14 @@ void installMod(Combatant& c, const ModDef& m) {
         case ModEffect::PolymorphEffectPct:
         case ModEffect::ScrambleWard:
         case ModEffect::StealGuardPct:
-            c.mods.apply(m.effectKind, mag, m.magnitude2);
+        case ModEffect::OpeningTraps:
+        case ModEffect::DeeperStrips:
+        case ModEffect::CopyThorns:
+        case ModEffect::OpeningCopies:
+        case ModEffect::MoreLockedTricks:
+        case ModEffect::FirstHookTrust:
+        case ModEffect::RegrownTrust:
+            c.mods.apply(kind, mag, mag2);
             break;
         case ModEffect::PostBattleBits:  // read post-battle by the Game (Packet Sniffer)
         case ModEffect::FatigueFragCut:  // read at the frag tax (Heat Sink)
@@ -146,6 +152,11 @@ void installMod(Combatant& c, const ModDef& m) {
         case ModEffect::None:
             break;
     }
+}
+
+void installMod(Combatant& c, const ModDef& m) {
+    installEffect(c, m.effectKind, modMagnitudeFor(m, c.line), m.magnitude2);
+    if (modFavours(m, c.line)) installEffect(c, m.lineEffect, m.lineMagnitude, 0);
 }
 
 // ECC Memory and Load Balancer declare a % of max Health, and the damage pipeline compares a hit

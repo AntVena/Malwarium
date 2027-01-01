@@ -167,6 +167,7 @@ EffectText effectText(const ModDef& d) {
         {"mag2", d.magnitude2},
         {"bonus", d.affinityBonus},
         {"magBonus", d.magnitude + d.affinityBonus},  // the with-affinity total
+        {"lineMag", d.lineMagnitude},
         {"tier", d.powerTier},
     };
     return expand(d.effect, toks);
@@ -350,84 +351,96 @@ SpecRows specRows(const ItemDef& d) {
     return s.out;
 }
 
-SpecRows specRows(const ModDef& d) {
-    SpecBuilder s;
-    switch (d.effectKind) {
+static void addModRows(SpecBuilder& s, ModEffect kind, int mag, int mag2) {
+    switch (kind) {
         case ModEffect::None: break;
-        case ModEffect::PowerPct: s.add("POWER", "%+d%%", d.magnitude); break;
-        case ModEffect::Defense: s.add("DEF", "%+d", d.magnitude); break;
+        case ModEffect::PowerPct: s.add("POWER", "%+d%%", mag); break;
+        case ModEffect::Defense: s.add("DEF", "%+d", mag); break;
         case ModEffect::MaxHealth:
-            s.add("MAX HP", "%+d", d.magnitude);
-            if (d.magnitude2) s.add("SPEED", "-%d", d.magnitude2);
+            s.add("MAX HP", "%+d", mag);
+            if (mag2) s.add("SPEED", "-%d", mag2);
             break;
         case ModEffect::Speed:
-            s.add("SPEED", "%+d", d.magnitude);
-            if (d.magnitude2) s.add("POWER", "-%d%%", d.magnitude2);
+            s.add("SPEED", "%+d", mag);
+            if (mag2) s.add("POWER", "-%d%%", mag2);
             break;
-        case ModEffect::PostBattleBits: s.add("WIN BITS", "%+d", d.magnitude); break;
+        case ModEffect::PostBattleBits: s.add("WIN BITS", "%+d", mag); break;
         case ModEffect::RaidMirror: s.flag("SURVIVES 1 FATAL HIT"); break;
         case ModEffect::FatigueFragCut:
-            s.add("FATIGUE FRAG", "-%d%%", d.magnitude);
+            s.add("FATIGUE FRAG", "-%d%%", mag);
             break;
-        case ModEffect::Thorns: s.add("THORNS", "%d", d.magnitude); break;
-        case ModEffect::DeathBlast: s.add("ON KO", "%d", d.magnitude); break;
-        case ModEffect::MaxHitCapPct: s.add("HIT CAP", "%d%%HP", d.magnitude); break;
+        case ModEffect::Thorns: s.add("THORNS", "%d", mag); break;
+        case ModEffect::DeathBlast: s.add("ON KO", "%d", mag); break;
+        case ModEffect::MaxHitCapPct: s.add("HIT CAP", "%d%%HP", mag); break;
         case ModEffect::LoadBalance:
-            s.add("SPLIT OVER", "%d%%HP", d.magnitude);
-            s.add("DEFER", "%d%%", d.magnitude2);
+            s.add("SPLIT OVER", "%d%%HP", mag);
+            s.add("DEFER", "%d%%", mag2);
             break;
         case ModEffect::WatchdogClamp:
-            s.add("FREEZE CAP", "%dTURN", d.magnitude);
+            s.add("FREEZE CAP", "%dTURN", mag);
             break;
-        case ModEffect::FaradayCut: s.add("DOT", "-%d%%", d.magnitude); break;
+        case ModEffect::FaradayCut: s.add("DOT", "-%d%%", mag); break;
         case ModEffect::ScrambleWard: s.flag("NO SCRAMBLE"); break;
-        case ModEffect::RivalModPowerPct: s.add("POWER/RIVAL MOD", "%+d%%", d.magnitude); break;
-        case ModEffect::StealGuardPct: s.add("STEALS", "-%d%%", d.magnitude); break;
-        case ModEffect::PassiveJam: s.add("JAM", "%dTURN", d.magnitude); break;
+        case ModEffect::RivalModPowerPct: s.add("POWER/RIVAL MOD", "%+d%%", mag); break;
+        case ModEffect::StealGuardPct: s.add("STEALS", "-%d%%", mag); break;
+        case ModEffect::PassiveJam: s.add("JAM", "%dTURN", mag); break;
         case ModEffect::CopyRivalMods: s.flag("COPIES RIVAL MODS"); break;
-        case ModEffect::RegenPerTurn: s.add("REGEN", "%+d/TURN", d.magnitude); break;
-        case ModEffect::ArmorPiercePct: s.add("PIERCE", "%d%%", d.magnitude); break;
+        case ModEffect::RegenPerTurn: s.add("REGEN", "%+d/TURN", mag); break;
+        case ModEffect::ArmorPiercePct: s.add("PIERCE", "%d%%", mag); break;
         case ModEffect::FirstStrikeRankMult: s.flag("1ST HIT x ATK RANK"); break;
         case ModEffect::AttackCountPowerPct:
-            s.add("POWER/ATK", "%+d%%", d.magnitude);
+            s.add("POWER/ATK", "%+d%%", mag);
             break;
         case ModEffect::DefendCountDefense:
-            s.add("DEF/DEFEND", "%+d", d.magnitude);
+            s.add("DEF/DEFEND", "%+d", mag);
             break;
         case ModEffect::FirstHitCutPct:
-            s.add("1ST HIT CUT", "%d%%", d.magnitude);
+            s.add("1ST HIT CUT", "%d%%", mag);
             break;
         case ModEffect::LowHealthPowerPct:
-            s.add("BELOW", "%d%%HP", d.magnitude);
-            s.add("POWER", "%+d%%", d.magnitude2);
+            s.add("BELOW", "%d%%HP", mag);
+            s.add("POWER", "%+d%%", mag2);
             break;
         case ModEffect::GambleBattlePowerPct:
-            s.add("CHANCE", "%d%%", d.magnitude);
-            s.add("POWER", "%+d%%", d.magnitude2);
+            s.add("CHANCE", "%d%%", mag);
+            s.add("POWER", "%+d%%", mag2);
             break;
         case ModEffect::ConditionalThorns:
-            s.add("BELOW", "%d%%HP", d.magnitude2);
-            s.add("THORNS", "%d", d.magnitude);
+            s.add("BELOW", "%d%%HP", mag2);
+            s.add("THORNS", "%d", mag);
             break;
         case ModEffect::StealAmplifyPct:
-            s.add("REEL", "%+d%%", d.magnitude);
+            s.add("REEL", "%+d%%", mag);
             break;
         case ModEffect::BackdoorFoothold:
-            s.add("MARKS", "%+d", d.magnitude);
+            s.add("MARKS", "%+d", mag);
             break;
         case ModEffect::ExtortionLedger:
-            s.add("DEF", "%+d", d.magnitude);
-            s.add("OWED POWER", "%+d%%", d.magnitude2);
+            s.add("DEF", "%+d", mag);
+            s.add("OWED POWER", "%+d%%", mag2);
             break;
         case ModEffect::ReplicaWorthPct:
-            s.add("COPY WORTH", "%+d%%", d.magnitude);
+            s.add("COPY WORTH", "%+d%%", mag);
             break;
         case ModEffect::PolymorphEffectPct:
             // Stat POINTS for each kind of effect, so no % sign.
-            s.add("PER EFFECT", "%+d", d.magnitude);
+            s.add("PER EFFECT", "%+d", mag);
             break;
+        case ModEffect::OpeningTraps: s.add("TRAPS SET", "%+d", mag); break;
+        case ModEffect::DeeperStrips: s.add("STRIPS DEF", "%+d", mag); break;
+        case ModEffect::CopyThorns: s.flag("COPY THORNS"); break;
+        case ModEffect::OpeningCopies: s.add("COPIES OUT", "%+d", mag); break;
+        case ModEffect::MoreLockedTricks: s.add("LOCKS", "%+d", mag); break;
+        case ModEffect::FirstHookTrust: s.add("1ST HOOK TRUST", "%+d", mag); break;
+        case ModEffect::RegrownTrust: s.add("REGROWN TRUST", "%+d", mag); break;
     }
+}
+
+SpecRows specRows(const ModDef& d) {
+    SpecBuilder s;
+    addModRows(s, d.effectKind, d.magnitude, d.magnitude2);
     if (d.affinityBonus) s.add("ON LINE", "%+d", d.affinityBonus);
+    addModRows(s, d.lineEffect, d.lineMagnitude, 0);
     return s.out;
 }
 

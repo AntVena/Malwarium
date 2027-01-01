@@ -1522,6 +1522,9 @@ int g_failures = 0;
     RUN(test_a_con_is_worth_what_the_power_behind_it_was_won_at) \
     RUN(test_attackers_clog_the_rival) \
     RUN(test_a_cast_can_work_the_ransom) \
+    RUN(test_a_line_mod_adds_to_its_line) \
+    RUN(test_a_line_mod_sets_out_at_the_bell) \
+    RUN(test_a_ransom_can_lock_two_tricks) \
     RUN(test_a_cast_can_work_the_swarm) \
     RUN(test_a_heavy_copy_clogs_harder) \
     RUN(test_a_hit_rolls_on_through_the_swarm) \

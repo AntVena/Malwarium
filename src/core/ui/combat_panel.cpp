@@ -248,7 +248,7 @@ void drawKitPage(PanelCursor& p, const CombatFrame& f) {
         if (en.moves[i])
             drawKitRow(p, *en.moves[i], f.v.prizes.marked(i),
                        static_cast<int>(i) == en.channelMoveIdx,
-                       static_cast<int>(i) == en.heldMoveIdx);
+                       en.holds(static_cast<int>(i)));
     // The Exploit the rival is CARRYING but has not fired (an arena rival arms its own).
     // The moment it waits for was on the bracket's match card, before the bout.
     if (en.autoExploit.label && !en.autoExploitFired)

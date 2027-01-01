@@ -150,21 +150,23 @@ static void drawCallout(Framebuffer& fb, const CombatFrame& f, bool onPlayer, co
     drawText(fb, x, fighterHeadY(f.spriteAt(seat)) - 16 - rise, word, palColor(Pal::WARN));
 }
 
-// The move a new ransom holds, over the pet that owned it, in the ransom's green.
+// The moves a new ransom holds, over the pet that owned them, in the ransom's green.
 static void drawHeldMove(Framebuffer& fb, const CombatFrame& f) {
     const Provoked& ransom = f.combat.lastProvoked();
     const int rise = damagePopRise(f.v.hitBeat);
-    if (!ransom.held || rise < 0) return;
+    if (!ransom.held[0] || rise < 0) return;
     const StageSeat seat = ransom.onPlayer != f.flip ? StageSeat::Rival : StageSeat::Local;
-    char line[32];
-    std::snprintf(line, sizeof(line), "LOCKED %s", ransom.held->displayName);
-    const int w = textWidth(line);
-    const int x = std::max(kMargin, std::min(kActiveW - kMargin - w,
-                                             bandOf(f.stage, seat).midX() - w / 2));
     // Clear of both heads: the hit's own HELD floats off the other one on the same beat.
     const int head = std::min(fighterHeadY(f.spriteAt(StageSeat::Local)),
                               fighterHeadY(f.spriteAt(StageSeat::Rival)));
-    drawText(fb, x, head - 18 - rise, line, palColor(Pal::CALM));
+    for (int i = 0; i < kLockedTricksMax && ransom.held[i]; ++i) {
+        char line[32];
+        std::snprintf(line, sizeof(line), "LOCKED %s", ransom.held[i]->displayName);
+        const int w = textWidth(line);
+        const int x = std::max(kMargin, std::min(kActiveW - kMargin - w,
+                                                 bandOf(f.stage, seat).midX() - w / 2));
+        drawText(fb, x, head - 18 - i * kLineH - rise, line, palColor(Pal::CALM));
+    }
 }
 
 void drawDamagePopup(Framebuffer& fb, const CombatFrame& f, const StageCues& c) {

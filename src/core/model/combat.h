@@ -45,7 +45,7 @@ struct WormKill {
 struct Provoked {
     bool happened = false;
     bool onPlayer = false;   // whose pet it is (Combat's slot, not the seat)
-    const MoveDef* held = nullptr;   // the rival's move it holds with the hit, or none
+    const MoveDef* held[kLockedTricksMax] = {};   // the rival's moves it holds with the hit
 };
 
 // A fighter's first Chimera Splice, cast last turn: the cue to flare it.
@@ -267,6 +267,9 @@ private:
     void clogSpeeds();   // at every scheduling point, so a copy lost is speed back at once
     void growSwarm(Combatant& actor);
     void growBubble(Combatant& c);
+    static void regrowBubble(Combatant& c);
+    static void prick(Combatant& actor, const Combatant& target);
+    void setOut(Combatant& c);
     void handOver(Combatant& hooked, Combatant& phisher);
     void spawnFrom(Combatant& actor, const MoveDef& mv);
     bool pickNextActor();   // true: the player acts next

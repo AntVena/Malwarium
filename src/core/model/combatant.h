@@ -219,7 +219,9 @@ struct Combatant {
     int clogPct = 0;                     // Speed lost to the rival's attackers (Combat::clogSpeeds)
 
     int lastMoveIdx = -1;       // never cast twice running
-    int heldMoveIdx = -1;       // the move the rival's ransom holds, which cannot be picked
+    uint32_t heldMoves = 0;     // a bit per slot the rival's ransom has locked: not to be picked
+    bool holds(int slot) const { return heldMoves >> slot & 1u; }
+    int heldCount() const;
     const MoveDef* lastCast = nullptr;   // what it last landed, as rolled (MoveDef::replays)
     int channelMoveIdx = -1;    // mid-channel move (-1 = not channelling)
     int channelLeft = 0;        // turns until the channel detonates

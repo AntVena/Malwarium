@@ -48,7 +48,7 @@ enum class ModEffect : uint8_t {
     // --- Line build-arounds -------------------------------------------------------
     // Each amplifies one line's passive (content_passives.h), so off that line it would do nothing:
     // ModDef::requiresLine gates it.
-    StealAmplifyPct,      // Phishing: +magnitude% on what a lure takes from a hooked rival
+    StealAmplifyPct,      // Phishing: +magnitude% on all a hooked rival loses, lured or handed over
     BackdoorFoothold,     // Trojan: this many Backdoor marks never close
     // Ransomware: magnitude DEF rating, and magnitude2% attack power while a pool is held.
     ExtortionLedger,
@@ -56,6 +56,16 @@ enum class ModEffect : uint8_t {
     // Metamorphic: an EFFECT KIND not yet cast this fight (moveEffectMask) pays magnitude of
     // Polymorph's points. Polymorph counts distinct MOVES, so plain swings pay this nothing.
     PolymorphEffectPct,
+
+    // --- What a line gets on top (ModDef::lineEffect) ------------------------------
+    // Each ADDS to what the line already has, so none of them can undo a move that does the same.
+    OpeningTraps,         // Trojan: this many traps set at the bell (kOpeningTrap)
+    DeeperStrips,         // Trojan: every strip takes magnitude more DEF
+    CopyThorns,           // Worm: its thorns answer a hit on a copy too
+    OpeningCopies,        // Worm: this many copies on the rival at the bell (kOpeningCopy)
+    MoreLockedTricks,     // Ransomware: a new ransom locks this many more trick moves
+    FirstHookTrust,       // Phishing: the fight's first hook adds this much more Trust
+    RegrownTrust,         // Phishing: a bubble that grows back adds this much Trust
 
     // --- The arena's --------------------------------------------------------------
     // Each reads something only a PET brings to a fight (mods, a line passive, a stat worth
@@ -92,14 +102,20 @@ struct ModDef {
     int affinityBonus = 0;             // +magnitude added when the pet's line == `line`
     // Only a pet of this line may EQUIP it (modFit, core/model/mod_fit.h). It drops for anyone.
     const char* requiresLine = nullptr;
+    // What a pet of `line` gets besides the bigger number.
+    ModEffect lineEffect = ModEffect::None;
+    int lineMagnitude = 0;
 };
+
+inline bool modFavours(const ModDef& m, const char* petLine) {
+    return m.line && petLine && std::strcmp(m.line, petLine) == 0;
+}
 
 inline int modEquipLevel(const ModDef& m) { return m.equipLevel; }
 
 // With its affinity bonus when the lines match.
 inline int modMagnitudeFor(const ModDef& m, const char* petLine) {
-    const bool affine = m.line && petLine && std::strcmp(m.line, petLine) == 0;
-    return m.magnitude + (affine ? m.affinityBonus : 0);
+    return m.magnitude + (modFavours(m, petLine) ? m.affinityBonus : 0);
 }
 
 }  // namespace mal
